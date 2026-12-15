@@ -9,7 +9,7 @@ export interface SftpGoAuth {
 }
 
 export const sftpgoSecretKey = (host: string, port: number, user: string): string =>
-  `sevenfa4.sftpgo:${host}:${port}:${user}`;
+  `vscode-7fa4.sftpgo:${host}:${port}:${user}`;
 
 /**
  * 5308 的账号密码：settings > 原 CLI config.json（sftp_*）> SecretStorage > 输入框。
@@ -34,12 +34,12 @@ export async function resolveSftpGoAuth(
     })) || '';
     if (user) {
       // 记下来，下次挂载 / 上传不要再问一遍
-      await vscode.workspace.getConfiguration('sevenfa4')
+      await vscode.workspace.getConfiguration('vscode-7fa4')
         .update('sftpgoUser', user, vscode.ConfigurationTarget.Global);
     }
   }
   if (!user) {
-    throw new Error('没有 SFTPGo 用户名（可在设置里填 sevenfa4.sftpgoUser，或原 CLI 的 config.json 里配 sftp_user）');
+    throw new Error('没有 SFTPGo 用户名（可在设置里填 vscode-7fa4.sftpgoUser，或原 CLI 的 config.json 里配 sftp_user）');
   }
 
   let password = await secrets.get(sftpgoSecretKey(host, port, user));

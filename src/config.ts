@@ -5,10 +5,10 @@ import { DEFAULT_PORT, DEFAULT_TEMPLATE, HOSTS } from './constants';
 import { CookieJar } from './http';
 
 /** 信友队是独立站点，7FA4 上没有它的登录态，凭据单独存。 */
-export const XYD_COOKIE_KEY = 'sevenfa4.xyd.cookie';
-export const VJ_COOKIE_KEY = 'sevenfa4.vjudge.cookie';
-export const XYD_TOKEN_KEY = 'sevenfa4.xyd.token';
-export const XYD_USER_KEY = 'sevenfa4.xyd.user';
+export const XYD_COOKIE_KEY = 'vscode-7fa4.xyd.cookie';
+export const VJ_COOKIE_KEY = 'vscode-7fa4.vjudge.cookie';
+export const XYD_TOKEN_KEY = 'vscode-7fa4.xyd.token';
+export const XYD_USER_KEY = 'vscode-7fa4.xyd.user';
 
 export interface Settings {
   host: string;
@@ -38,7 +38,7 @@ export interface Settings {
 }
 
 export function settings(): Settings {
-  const cfg = vscode.workspace.getConfiguration('sevenfa4');
+  const cfg = vscode.workspace.getConfiguration('vscode-7fa4');
   return {
     host: String(cfg.get('host') || 'auto').trim(),
     port: Number(cfg.get('port') || DEFAULT_PORT),
@@ -199,7 +199,7 @@ export class FallbackSecrets implements SecretLike {
         this.downgrade(error);
       }
     }
-    return this.context.globalState.get<string>(`sevenfa4.plain.${key}`);
+    return this.context.globalState.get<string>(`vscode-7fa4.plain.${key}`);
   }
 
   async store(key: string, value: string): Promise<void> {
@@ -211,7 +211,7 @@ export class FallbackSecrets implements SecretLike {
         this.downgrade(error);
       }
     }
-    await this.context.globalState.update(`sevenfa4.plain.${key}`, value);
+    await this.context.globalState.update(`vscode-7fa4.plain.${key}`, value);
   }
 
   async delete(key: string): Promise<void> {
@@ -224,7 +224,7 @@ export class FallbackSecrets implements SecretLike {
     }
     // 只有在降级模式下才需要清掉 globalState 里的副本
     if (this.fallback) {
-      await this.context.globalState.update(`sevenfa4.plain.${key}`, undefined);
+      await this.context.globalState.update(`vscode-7fa4.plain.${key}`, undefined);
     }
   }
 
@@ -250,7 +250,7 @@ export class SessionStore {
     }
     let parsed: Record<string, SessionEntry> = {};
     try {
-      const raw = await this.secrets.get('sevenfa4.sessions');
+      const raw = await this.secrets.get('vscode-7fa4.sessions');
       const data = raw ? JSON.parse(raw) : {};
       parsed = data && typeof data === 'object' ? data : {};
     } catch {
@@ -267,14 +267,14 @@ export class SessionStore {
   async set(key: string, entry: SessionEntry): Promise<void> {
     const all = await this.load();
     all[key] = { ...entry, updatedAt: new Date().toISOString() };
-    await this.secrets.store('sevenfa4.sessions', JSON.stringify(all));
+    await this.secrets.store('vscode-7fa4.sessions', JSON.stringify(all));
   }
 
   async delete(key: string): Promise<void> {
     const all = await this.load();
     if (all[key]) {
       delete all[key];
-      await this.secrets.store('sevenfa4.sessions', JSON.stringify(all));
+      await this.secrets.store('vscode-7fa4.sessions', JSON.stringify(all));
     }
   }
 

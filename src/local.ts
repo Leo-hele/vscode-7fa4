@@ -97,7 +97,7 @@ export class ProblemWorkspace {
     return dir;
   }
 
-  /** 题目目录：sevenfa4.problemPath 支持 {pid} / {short} 与子目录。 */
+  /** 题目目录：vscode-7fa4.problemPath 支持 {pid} / {short} 与子目录。 */
   problemDir(pid: string, shortName: string): string {
     const short = sanitizeName(shortName, String(pid));
     const pattern = settings().problemPath || '{pid}_{short}';
@@ -137,7 +137,7 @@ export class ProblemWorkspace {
     return undefined;
   }
 
-  /** 生成的代码文件名：sevenfa4.sourceName 支持 {pid} / {short}。 */
+  /** 生成的代码文件名：vscode-7fa4.sourceName 支持 {pid} / {short}。 */
   sourceFileName(pid: string, shortName: string): string {
     const short = sanitizeName(shortName, String(pid));
     const pattern = settings().sourceName || '{short}.cpp';
@@ -353,7 +353,7 @@ export class ProblemWorkspace {
         output += chunk.toString('utf8');
       });
       child.on('error', (error) => {
-        output += `无法启动编译器 ${cfg.compiler}：${error.message}\n请确认已安装 MinGW（Windows）或 build-essential（Linux），或在设置里改 sevenfa4.compiler。`;
+        output += `无法启动编译器 ${cfg.compiler}：${error.message}\n请确认已安装 MinGW（Windows）或 build-essential（Linux），或在设置里改 vscode-7fa4.compiler。`;
         finish(false);
       });
       child.on('close', (code) => finish(code === 0));

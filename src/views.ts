@@ -41,7 +41,7 @@ export class ProblemsProvider implements vscode.TreeDataProvider<TreeItemLike> {
   private error?: string;
   /** 被用户「跳过」的题目 ID（不再出现在题目视图里） */
   private ignored = new Set<string>();
-  /** 隐藏「已通过 + 已跳过」的题目（配置 sevenfa4.hideDoneProblems） */
+  /** 隐藏「已通过 + 已跳过」的题目（配置 vscode-7fa4.hideDoneProblems） */
   private hideDone = false;
 
   constructor(
@@ -202,7 +202,7 @@ export class ProblemsProvider implements vscode.TreeDataProvider<TreeItemLike> {
     item.contextValue = 'problem';
     item.iconPath = new vscode.ThemeIcon(ref.localDir ? 'folder-opened' : 'file-text');
     item.command = {
-      command: 'sevenfa4.openProblem',
+      command: 'vscode-7fa4.openProblem',
       title: '打开题目',
       arguments: [ref],
     };
@@ -604,7 +604,7 @@ export class SubmissionsProvider implements vscode.TreeDataProvider<SubmissionNo
     if (node.kind === 'more') {
       const item = new vscode.TreeItem('加载更多…', vscode.TreeItemCollapsibleState.None);
       item.iconPath = new vscode.ThemeIcon('ellipsis');
-      item.command = { command: 'sevenfa4.loadMoreSubmissions', title: '加载更多' };
+      item.command = { command: 'vscode-7fa4.loadMoreSubmissions', title: '加载更多' };
       return item;
     }
     const info = node.item.info || {};
@@ -628,7 +628,7 @@ export class SubmissionsProvider implements vscode.TreeDataProvider<SubmissionNo
     );
     item.contextValue = 'submission';
     item.iconPath = new vscode.ThemeIcon(iconFor(state.text));
-    item.command = { command: 'sevenfa4.openSubmission', title: '查看提交', arguments: [String(info.submissionId)] };
+    item.command = { command: 'vscode-7fa4.openSubmission', title: '查看提交', arguments: [String(info.submissionId)] };
     return item;
   }
 
@@ -642,7 +642,7 @@ export class SubmissionsProvider implements vscode.TreeDataProvider<SubmissionNo
         kind: 'info',
         label: `筛选：${describeFilter(this.filter)}`,
         description: '点击修改',
-        command: 'sevenfa4.filterSubmissions',
+        command: 'vscode-7fa4.filterSubmissions',
       });
     }
     if (this.loading && !this.items.length) {
@@ -756,7 +756,7 @@ export class LessonsProvider implements vscode.TreeDataProvider<LessonNode> {
     ].filter(Boolean).join(' · ');
     item.iconPath = new vscode.ThemeIcon('play-circle');
     item.contextValue = 'lesson';
-    item.command = { command: 'sevenfa4.openLesson', title: '打开教程', arguments: [meta] };
+    item.command = { command: 'vscode-7fa4.openLesson', title: '打开教程', arguments: [meta] };
     item.tooltip = new vscode.MarkdownString(
       `**${meta.short || meta.title}**\n\n- 题号：${meta.no || '-'}\n- 教程 ID：${meta.id}\n` +
       `- 视频：外链播放器 ${media.iframes.length} 个 / 直链 ${media.videos.length} 个`,

@@ -36,16 +36,16 @@ node tools/make-vsix.js      # 产出 VSCode-7fa4.vsix
 | `submissions` / `submission` | 侧边栏「提交记录」；点条目可看代码、在浏览器打开、作废、删除 |
 | `template` | 命令「7FA4: 打开/设置代码模板」 |
 | `help` 之类的环境问题 | 命令「7FA4: 环境自检」 |
-| `config` | 命令「7FA4: 打开设置」，或设置里搜索 `sevenfa4` |
+| `config` | 命令「7FA4: 打开设置」，或设置里搜索 `vscode-7fa4` |
 | 外站题题面 | 拉题时若 `vj_cookie` 有效，题面自动从 vjudge 取 |
-| 外站题提交 | 走 7FA4 代理（`sevenfa4.vjudgeSubmitVia = 7fa4`），需要时会弹出验证码图片 |
+| 外站题提交 | 走 7FA4 代理（`vscode-7fa4.vjudgeSubmitVia = 7fa4`），需要时会弹出验证码图片 |
 | `sftp put` / `upload.py` 的 SFTP 部分 | 命令「7FA4: 上传文件到 5308（SFTPGo）」：把当前文件/任选文件传到 `/share/...`，上传后可一键打开网页端 |
 | `submissions --problem/--submitter/--status/--language/--min-score/--max-score` | 提交记录视图标题栏的「筛选」「只看我的」「清除筛选」 |
 
 原 CLI 里偏终端交互的功能没有做原生界面：`sftp` 的 ls/get/cd 等（上传已支持）、`plan`、`review`、`friends`/`chat`、`contest`、`progress`、`article`、`prints`、`paper`、`export`（题面 PNG）、`update` 自更新、`task`/`tasks`、直连 vjudge 提交并在 AC 后同步（`push`）。
 
 这些可以在插件里用命令「7FA4: 运行 CLI 命令」直接调用原脚本（在终端里执行 `python 7fa4_terminal.py <参数>`），
-第一次会要求选择 `7fa4_terminal.py` 的位置（记在 `sevenfa4.cliPath`）。
+第一次会要求选择 `7fa4_terminal.py` 的位置（记在 `vscode-7fa4.cliPath`）。
 
 ## 安装
 
@@ -108,7 +108,7 @@ problems/72874_题目名/
 `engines.vscode` 是 `^1.57.0`，代码只用了 1.57 就有的 API：
 
 - 会话用 `context.secrets`（1.53+）、目录用 `context.globalStorageUri`（1.48+）、`Uri.joinPath`（1.45+）、`ThemeIcon`（1.37+）
-- 1.57 没有「声明命令自动激活」，所以 `activationEvents` 里逐个写了 `onCommand:sevenfa4.*`
+- 1.57 没有「声明命令自动激活」，所以 `activationEvents` 里逐个写了 `onCommand:vscode-7fa4.*`
 - 编译目标降到 `ES2020`（1.57 的 Electron 12 / Node 14 只到 ES2020），Webview 里也没用 `color-mix` 之类的新 CSS
 
 想复查兼容性，可以拿 1.57 的类型定义强制编译一遍：
@@ -134,7 +134,7 @@ npm run check:1.57        # tsc -p tsconfig.check.json，把 vscode 模块指向
 
 ## 自动更新设计
 
-更新源是本机静态服务 `http://localhost:9080`（它把 5308 的 `/share` 直接代理出来，所以 `npm run deploy` 传完就能被读到；换地址改 `sevenfa4.updateUrl`）。
+更新源是本机静态服务 `http://localhost:9080`（它把 5308 的 `/share` 直接代理出来，所以 `npm run deploy` 传完就能被读到；换地址改 `vscode-7fa4.updateUrl`）。
 
 发布端（`npm run deploy`）在 vsix 同目录写一份 `version.json`。它是**「产品名 → 构建信息」的字典**，多个产品可以共用同一个文件，各自只改自己那一段：
 
@@ -161,7 +161,7 @@ npm run check:1.57        # tsc -p tsconfig.check.json，把 vscode 模块指向
 
 流程：
 
-1. 启动 5 秒后（`sevenfa4.autoUpdate = check|install`）或手动执行「7FA4: 检查更新」
+1. 启动 5 秒后（`vscode-7fa4.autoUpdate = check|install`）或手动执行「7FA4: 检查更新」
 2. `GET ${updateUrl}/version.json`（默认 `http://localhost:9080/version.json`，纯 HTTP，不需要凭据）
 3. 与 `context.extension.packageJSON.version` 做语义化比较（`1.2.0` > `1.2.0-beta`）
 4. 有新版本：`check` 模式弹通知「安装更新 / 稍后」；`install` 模式不问直接装
@@ -179,33 +179,33 @@ npm run check:1.57        # tsc -p tsconfig.check.json，把 vscode 模块指向
 
 | 键 | 默认 | 说明 |
 | --- | --- | --- |
-| `sevenfa4.host` | `auto` | `auto` / `jx` / `in` |
-| `sevenfa4.port` | `8888` | 站点端口 |
-| `sevenfa4.language` | `cpp17` | 默认提交语言 |
-| `sevenfa4.template` | 空 | 模板路径（相对工作区），留空用内置模板 |
-| `sevenfa4.problemDir` | `problems` | 题目根目录 |
-| `sevenfa4.compiler` | `g++` | 编译器命令 |
-| `sevenfa4.std` | `c++17` | 编译 `-std` |
-| `sevenfa4.timeLimit` | `5` | 本地单次运行限时（秒） |
-| `sevenfa4.stressTimes` | `200` | 对拍默认轮数 |
-| `sevenfa4.vjudgeCookie` | 空 | 拉外站题题面用的 vjudge `JSESSIONID` |
-| `sevenfa4.vjudgeSubmitVia` | `7fa4` | 外站题提交方式：`7fa4` 代理，或 `none` 只给链接 |
-| `sevenfa4.autoRefreshSubmissions` | `true` | 提交后跟进评测 |
-| `sevenfa4.cliPath` | 空 | 原 `7fa4_terminal.py` 路径，供「运行 CLI 命令」使用 |
-| `sevenfa4.sftpgoHost` | 空 | 5308 上传服务主机，留空跟随当前站点 |
-| `sevenfa4.sftpgoPort` | `5308` | SFTPGo Web 端口（SFTP 是 `5307`，扩展不用它） |
-| `sevenfa4.sftpgoUser` | 空 | SFTPGo 用户名，留空读原 CLI `config.json` 的 `sftp_user` |
-| `sevenfa4.uploadDir` | `/share` | 上传默认目录 |
-| `sevenfa4.sftpAutoMount` | `true` | 窗口打开时自动挂载 SFTP（后台 rclone mount，装不上就退回内置虚拟文件夹） |
-| `sevenfa4.sftpMountMode` | `auto` | `auto` 有 rclone 用 rclone、没有就同步成真实文件；也可强制 `rclone` / `mirror` / `virtual` |
-| `sevenfa4.sftpMirrorMaxFileMB` | `8` | 同步真实文件时单文件大小上限 |
-| `sevenfa4.sftpMirrorMaxTotalMB` | `128` | 同步真实文件时的总量上限 |
-| `sevenfa4.sftpMirrorIntervalMinutes` | `30` | 自动同步的最小间隔（分钟），手动同步不受限制 |
-| `sevenfa4.sftpMountDir` | `sftp` | 挂载点：相对路径按第一个工作区解析，绝对路径原样用 |
-| `sevenfa4.sftpMountPath` | `/` | 挂载的远端路径，`/` = SFTP 用户根目录，`/share` = 网站文档根 |
-| `sevenfa4.rclonePath` | 空 | rclone 可执行文件，留空用 PATH 里的；Windows 还需装 WinFsp |
-| `sevenfa4.autoUpdate` | `check` | `off` 不检查；`check` 发现新版本询问；`install` 直接安装 |
-| `sevenfa4.updateUrl` | `http://localhost:9080` | 更新源（要能取到 `version.json` 和 vsix） |
+| `vscode-7fa4.host` | `auto` | `auto` / `jx` / `in` |
+| `vscode-7fa4.port` | `8888` | 站点端口 |
+| `vscode-7fa4.language` | `cpp17` | 默认提交语言 |
+| `vscode-7fa4.template` | 空 | 模板路径（相对工作区），留空用内置模板 |
+| `vscode-7fa4.problemDir` | `problems` | 题目根目录 |
+| `vscode-7fa4.compiler` | `g++` | 编译器命令 |
+| `vscode-7fa4.std` | `c++17` | 编译 `-std` |
+| `vscode-7fa4.timeLimit` | `5` | 本地单次运行限时（秒） |
+| `vscode-7fa4.stressTimes` | `200` | 对拍默认轮数 |
+| `vscode-7fa4.vjudgeCookie` | 空 | 拉外站题题面用的 vjudge `JSESSIONID` |
+| `vscode-7fa4.vjudgeSubmitVia` | `7fa4` | 外站题提交方式：`7fa4` 代理，或 `none` 只给链接 |
+| `vscode-7fa4.autoRefreshSubmissions` | `true` | 提交后跟进评测 |
+| `vscode-7fa4.cliPath` | 空 | 原 `7fa4_terminal.py` 路径，供「运行 CLI 命令」使用 |
+| `vscode-7fa4.sftpgoHost` | 空 | 5308 上传服务主机，留空跟随当前站点 |
+| `vscode-7fa4.sftpgoPort` | `5308` | SFTPGo Web 端口（SFTP 是 `5307`，扩展不用它） |
+| `vscode-7fa4.sftpgoUser` | 空 | SFTPGo 用户名，留空读原 CLI `config.json` 的 `sftp_user` |
+| `vscode-7fa4.uploadDir` | `/share` | 上传默认目录 |
+| `vscode-7fa4.sftpAutoMount` | `true` | 窗口打开时自动挂载 SFTP（后台 rclone mount，装不上就退回内置虚拟文件夹） |
+| `vscode-7fa4.sftpMountMode` | `auto` | `auto` 有 rclone 用 rclone、没有就同步成真实文件；也可强制 `rclone` / `mirror` / `virtual` |
+| `vscode-7fa4.sftpMirrorMaxFileMB` | `8` | 同步真实文件时单文件大小上限 |
+| `vscode-7fa4.sftpMirrorMaxTotalMB` | `128` | 同步真实文件时的总量上限 |
+| `vscode-7fa4.sftpMirrorIntervalMinutes` | `30` | 自动同步的最小间隔（分钟），手动同步不受限制 |
+| `vscode-7fa4.sftpMountDir` | `sftp` | 挂载点：相对路径按第一个工作区解析，绝对路径原样用 |
+| `vscode-7fa4.sftpMountPath` | `/` | 挂载的远端路径，`/` = SFTP 用户根目录，`/share` = 网站文档根 |
+| `vscode-7fa4.rclonePath` | 空 | rclone 可执行文件，留空用 PATH 里的；Windows 还需装 WinFsp |
+| `vscode-7fa4.autoUpdate` | `check` | `off` 不检查；`check` 发现新版本询问；`install` 直接安装 |
+| `vscode-7fa4.updateUrl` | `http://localhost:9080` | 更新源（要能取到 `version.json` 和 vsix） |
 
 模板占位符：`{{id}} {{no}} {{title}} {{short}} {{url}} {{time}} {{memory}} {{type}} {{judge}} {{date}} {{infile}} {{outfile}} {{io_mode}} {{freopen}}`。
 

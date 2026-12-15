@@ -9,8 +9,8 @@ import { resolveSftpGoAuth } from './uploadAuth';
 
 /** SFTPGo 的 SFTP 端口（5308 是它的网页端口）。 */
 const SFTP_PORT = 5307;
-const PID_KEY = 'sevenfa4.sftpMountPid';
-const DIR_KEY = 'sevenfa4.sftpMountDirUsed';
+const PID_KEY = 'vscode-7fa4.sftpMountPid';
+const DIR_KEY = 'vscode-7fa4.sftpMountDirUsed';
 
 export interface MountDeps {
   context: vscode.ExtensionContext;
@@ -21,14 +21,14 @@ export interface MountDeps {
 let mounted: { pid: number; dir: string } | undefined;
 
 function cfg(): vscode.WorkspaceConfiguration {
-  return vscode.workspace.getConfiguration('sevenfa4');
+  return vscode.workspace.getConfiguration('vscode-7fa4');
 }
 
 function message(error: unknown): string {
   return error instanceof Error ? error.message : String(error);
 }
 
-/** 本地挂载点：默认 `<工作区>/sftp`，可用 sevenfa4.sftpMountDir 改（绝对路径则原样用）。 */
+/** 本地挂载点：默认 `<工作区>/sftp`，可用 vscode-7fa4.sftpMountDir 改（绝对路径则原样用）。 */
 function targetDir(): string | undefined {
   const raw = String(cfg().get('sftpMountDir') || 'sftp').trim() || 'sftp';
   if (path.isAbsolute(raw)) {
@@ -38,7 +38,7 @@ function targetDir(): string | undefined {
   return folder ? path.join(folder, raw) : undefined;
 }
 
-/** 远端子路径：sevenfa4.sftpMountPath 为空或 `/` 表示用户根目录。 */
+/** 远端子路径：vscode-7fa4.sftpMountPath 为空或 `/` 表示用户根目录。 */
 function remoteSuffix(): string {
   const clean = String(cfg().get('sftpMountPath') || '/').trim().replace(/^\/+|\/+$/g, '');
   return clean ? `/${clean}` : '';
@@ -95,7 +95,7 @@ function obscurePassword(rclone: string, password: string): string {
     return execFileSync(rclone, ['obscure', '-'], { input: password, encoding: 'utf8', timeout: 8000 }).trim();
   } catch (error) {
     throw new Error(
-      `调用 ${rclone} 失败（${message(error)}）。装一个 rclone（或用 sevenfa4.rclonePath 填完整路径）即可自动挂载。`,
+      `调用 ${rclone} 失败（${message(error)}）。装一个 rclone（或用 vscode-7fa4.rclonePath 填完整路径）即可自动挂载。`,
     );
   }
 }
@@ -129,7 +129,7 @@ export async function mountSftp(deps: MountDeps, options: { interactive: boolean
 
     const ok = await mountVirtualFolder(deps.log, virtualPath());
     if (!ok && options.interactive) {
-      vscode.window.showWarningMessage('内置虚拟文件夹也没挂上（没有活动工作区？），可在设置里检查 sevenfa4.sftpMountPath。');
+      vscode.window.showWarningMessage('内置虚拟文件夹也没挂上（没有活动工作区？），可在设置里检查 vscode-7fa4.sftpMountPath。');
     }
     return;
   }
@@ -247,7 +247,7 @@ export async function unmountSftp(deps: MountDeps): Promise<void> {
   }
 }
 
-/** 注册命令；`sevenfa4.sftpAutoMount` 为真时激活即自动挂到工作区下的 sftp 目录。 */
+/** 注册命令；`vscode-7fa4.sftpAutoMount` 为真时激活即自动挂到工作区下的 sftp 目录。 */
 export function registerSftpMount(
   context: vscode.ExtensionContext,
   secrets: SecretLike,
@@ -255,7 +255,7 @@ export function registerSftpMount(
 ): void {
   const deps: MountDeps = { context, secrets, log };
   context.subscriptions.push(
-    vscode.commands.registerCommand('sevenfa4.sftpMount', async () => {
+    vscode.commands.registerCommand('vscode-7fa4.sftpMount', async () => {
       try {
         await mountSftp(deps, { interactive: true });
       } catch (error) {
@@ -264,12 +264,12 @@ export function registerSftpMount(
         void vscode.window.showErrorMessage(`挂载 SFTP 失败：${text}`);
       }
     }),
-    vscode.commands.registerCommand('sevenfa4.sftpUnmount', async () => {
+    vscode.commands.registerCommand('vscode-7fa4.sftpUnmount', async () => {
       await unmountSftp(deps);
     }),
   );
 
-  // 默认不再自动挂载（用户要求）：只有 sevenfa4.sftpAutoMount 显式为 true 才在窗口打开时挂。
+  // 默认不再自动挂载（用户要求）：只有 vscode-7fa4.sftpAutoMount 显式为 true 才在窗口打开时挂。
   // 手动入口「挂载 SFTP」随时可用。
   if (cfg().get('sftpAutoMount') === true) {
     void mountSftp(deps, { interactive: false }).catch((error) => {

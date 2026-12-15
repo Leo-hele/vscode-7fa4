@@ -23,29 +23,29 @@ const HUB_TITLES: Record<HubTab, string> = {
 
 /** 「更多」页：把命令面板里的常用命令搬到界面上。 */
 const MORE_COMMANDS: Array<{ id: string; label: string }> = [
-  { id: 'sevenfa4.pull', label: '拉取题目' },
-  { id: 'sevenfa4.statement', label: '查看题面' },
-  { id: 'sevenfa4.submit', label: '提交代码' },
-  { id: 'sevenfa4.stress', label: '对拍' },
-  { id: 'sevenfa4.openSubmission', label: '看某条提交' },
-  { id: 'sevenfa4.filterSubmissions', label: '筛选提交' },
-  { id: 'sevenfa4.planWeb', label: '计划' },
-  { id: 'sevenfa4.reviewWeb', label: '复盘' },
-  { id: 'sevenfa4.chatWeb', label: '聊天' },
-  { id: 'sevenfa4.notifications', label: '通知公告' },
-  { id: 'sevenfa4.ranklist.focus', label: '榜单' },
-  { id: 'sevenfa4.console', label: '控制台' },
-  { id: 'sevenfa4.sftpSync', label: '同步 SFTP' },
-  { id: 'sevenfa4.sftpStatus', label: '同步到哪了' },
-  { id: 'sevenfa4.templatePractice', label: '模板练习' },
-  { id: 'sevenfa4.editTemplate', label: '代码模板' },
-  { id: 'sevenfa4.problemHelp', label: '题目帮助' },
-  { id: 'sevenfa4.whoami', label: '登录状态' },
-  { id: 'sevenfa4.leaveSeat', label: '离座 / 返回' },
-  { id: 'sevenfa4.doctor', label: '自检' },
-  { id: 'sevenfa4.checkUpdate', label: '检查更新' },
-  { id: 'sevenfa4.openSettings', label: '设置' },
-  { id: 'sevenfa4.logout', label: '退出登录' },
+  { id: 'vscode-7fa4.pull', label: '拉取题目' },
+  { id: 'vscode-7fa4.statement', label: '查看题面' },
+  { id: 'vscode-7fa4.submit', label: '提交代码' },
+  { id: 'vscode-7fa4.stress', label: '对拍' },
+  { id: 'vscode-7fa4.openSubmission', label: '看某条提交' },
+  { id: 'vscode-7fa4.filterSubmissions', label: '筛选提交' },
+  { id: 'vscode-7fa4.planWeb', label: '计划' },
+  { id: 'vscode-7fa4.reviewWeb', label: '复盘' },
+  { id: 'vscode-7fa4.chatWeb', label: '聊天' },
+  { id: 'vscode-7fa4.notifications', label: '通知公告' },
+  { id: 'vscode-7fa4.ranklist.focus', label: '榜单' },
+  { id: 'vscode-7fa4.console', label: '控制台' },
+  { id: 'vscode-7fa4.sftpSync', label: '同步 SFTP' },
+  { id: 'vscode-7fa4.sftpStatus', label: '同步到哪了' },
+  { id: 'vscode-7fa4.templatePractice', label: '模板练习' },
+  { id: 'vscode-7fa4.editTemplate', label: '代码模板' },
+  { id: 'vscode-7fa4.problemHelp', label: '题目帮助' },
+  { id: 'vscode-7fa4.whoami', label: '登录状态' },
+  { id: 'vscode-7fa4.leaveSeat', label: '离座 / 返回' },
+  { id: 'vscode-7fa4.doctor', label: '自检' },
+  { id: 'vscode-7fa4.checkUpdate', label: '检查更新' },
+  { id: 'vscode-7fa4.openSettings', label: '设置' },
+  { id: 'vscode-7fa4.logout', label: '退出登录' },
 ];
 
 let sampleBinding: vscode.Disposable | undefined;
@@ -802,7 +802,7 @@ export async function cmdOpenHub(
   const key = tab ? `${KEY}:${tab}` : KEY;
   const title = tab ? HUB_TITLES[tab] : '7FA4 面板';
   const online = deps.problems.listOnline();
-  const language = String(vscode.workspace.getConfiguration('sevenfa4').get('language') || 'cpp17');
+  const language = String(vscode.workspace.getConfiguration('vscode-7fa4').get('language') || 'cpp17');
   let selectedPid = online.length ? String(online[0].id) : '';
   let pendingFocus: string | undefined = focus;
 
@@ -1048,7 +1048,7 @@ export async function cmdOpenHub(
           const pid = String(message.pid || selectedPid);
           selectedPid = pid;
           const created = await vscode.commands.executeCommand<number | undefined>(
-            'sevenfa4.sampleAction', sampleTarget(pid), act, Number(message.index),
+            'vscode-7fa4.sampleAction', sampleTarget(pid), act, Number(message.index),
           );
           const data = sampleList(pid);
           if (act === 'new' && typeof created === 'number') {
@@ -1062,7 +1062,7 @@ export async function cmdOpenHub(
 
         case 'language':
           await vscode.workspace
-            .getConfiguration('sevenfa4')
+            .getConfiguration('vscode-7fa4')
             .update('language', String(message.value || ''), vscode.ConfigurationTarget.Global);
           return;
 
@@ -1123,7 +1123,7 @@ export async function cmdOpenHub(
           selectedPid = pid;
           await post({ type: 'problems', items: online.map((meta) => ({ pid: String(meta.id), label: meta.short || meta.title || String(meta.id) })), current: pid });
           await post({ type: 'problem', data: problemInfo(pid) });
-          await vscode.commands.executeCommand('sevenfa4.openProblem', refOf(pid));
+          await vscode.commands.executeCommand('vscode-7fa4.openProblem', refOf(pid));
           return;
         }
 
@@ -1172,7 +1172,7 @@ export async function cmdOpenHub(
         case 'openSubmission': {
           const sid = String(message.sid || '');
           if (sid) {
-            await vscode.commands.executeCommand('sevenfa4.openSubmission', sid);
+            await vscode.commands.executeCommand('vscode-7fa4.openSubmission', sid);
           }
           return;
         }
@@ -1180,7 +1180,7 @@ export async function cmdOpenHub(
         // 「更多」页：直接执行命令（有参数的会自己弹输入框）
         case 'runCommand': {
           const id = String(message.id || '');
-          if (id.startsWith('sevenfa4.')) {
+          if (id.startsWith('vscode-7fa4.')) {
             const ref = selectedPid ? refOf(selectedPid) : undefined;
             await vscode.commands.executeCommand(id, ref);
           }
@@ -1194,7 +1194,7 @@ export async function cmdOpenHub(
           }
           selectedPid = pid;
           await post({ type: 'problem', data: problemInfo(pid) });
-          await vscode.commands.executeCommand('sevenfa4.openProblem', refOf(pid));
+          await vscode.commands.executeCommand('vscode-7fa4.openProblem', refOf(pid));
           return;
         }
 
@@ -1215,28 +1215,28 @@ export async function cmdOpenHub(
           const uri = activeUri();
 
           if (act === 'cookie') {
-            await vscode.commands.executeCommand('sevenfa4.loginWithCookie');
+            await vscode.commands.executeCommand('vscode-7fa4.loginWithCookie');
             return;
           }
           if (act === 'refreshProblems') {
-            await vscode.commands.executeCommand('sevenfa4.refreshProblems');
+            await vscode.commands.executeCommand('vscode-7fa4.refreshProblems');
             return;
           }
           if (act === 'refreshSubs') {
-            await vscode.commands.executeCommand('sevenfa4.refreshSubmissions');
+            await vscode.commands.executeCommand('vscode-7fa4.refreshSubmissions');
             return;
           }
           if (act === 'ranklist') {
-            await vscode.commands.executeCommand('sevenfa4.ranklist.focus');
+            await vscode.commands.executeCommand('vscode-7fa4.ranklist.focus');
             return;
           }
           if (act === 'console') {
-            await vscode.commands.executeCommand('sevenfa4.console');
+            await vscode.commands.executeCommand('vscode-7fa4.console');
             return;
           }
           if (act === 'sampleNew') {
             const created = await vscode.commands.executeCommand<number | undefined>(
-              'sevenfa4.sampleAction', sampleTarget(pid), 'new',
+              'vscode-7fa4.sampleAction', sampleTarget(pid), 'new',
             );
             const data = sampleList(pid);
             if (typeof created === 'number') {
@@ -1258,7 +1258,7 @@ export async function cmdOpenHub(
               await post({ type: 'focus', area: 'problem' });
               await say(`[拉取] ${labelOf(pid)} 还没在本地，先拉题…`);
               try {
-                await vscode.commands.executeCommand('sevenfa4.pull', ref);
+                await vscode.commands.executeCommand('vscode-7fa4.pull', ref);
               } catch (error) {
                 await say(`[拉取失败] ${error instanceof Error ? error.message : String(error)}`, true);
                 return;
@@ -1282,12 +1282,12 @@ export async function cmdOpenHub(
               return;
             }
             const map: Record<string, string> = {
-              run: 'sevenfa4.runSamples',
-              runOne: 'sevenfa4.runOneSample',
-              runOnePick: 'sevenfa4.runOneSample',
-              sampleEdit: 'sevenfa4.editSample',
-              submit: 'sevenfa4.submit',
-              stress: 'sevenfa4.stress',
+              run: 'vscode-7fa4.runSamples',
+              runOne: 'vscode-7fa4.runOneSample',
+              runOnePick: 'vscode-7fa4.runOneSample',
+              sampleEdit: 'vscode-7fa4.editSample',
+              submit: 'vscode-7fa4.submit',
+              stress: 'vscode-7fa4.stress',
             };
             const index = Number(message.index);
             if (act === 'runOne' && Number.isInteger(index)) {
@@ -1302,7 +1302,7 @@ export async function cmdOpenHub(
               await say('[提示] 先在上面选一道题。', true);
               return;
             }
-            await vscode.commands.executeCommand('sevenfa4.sendToCph', ref);
+            await vscode.commands.executeCommand('vscode-7fa4.sendToCph', ref);
             return;
           }
           if (act === 'statement' || act === 'pull') {
@@ -1310,7 +1310,7 @@ export async function cmdOpenHub(
               await say('[提示] 先在上面选一道题。', true);
               return;
             }
-            await vscode.commands.executeCommand(act === 'statement' ? 'sevenfa4.statement' : 'sevenfa4.pull', ref);
+            await vscode.commands.executeCommand(act === 'statement' ? 'vscode-7fa4.statement' : 'vscode-7fa4.pull', ref);
             return;
           }
           return;

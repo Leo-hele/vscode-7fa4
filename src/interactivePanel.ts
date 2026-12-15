@@ -56,7 +56,7 @@ export class InteractivePanel {
     let instance = InteractivePanel.all.get(key);
     if (!instance) {
       const panel = vscode.window.createWebviewPanel(
-        'sevenfa4.interactive',
+        'vscode-7fa4.interactive',
         title,
         { viewColumn: vscode.ViewColumn.Beside, preserveFocus: true },
         { enableScripts: true, retainContextWhenHidden: true },
@@ -124,7 +124,7 @@ ${content.body}
 <script nonce="${nonce}">
 const vscode = acquireVsCodeApi();
 // 记下面板种类：重载窗口后靠它把面板重新画出来，否则会变成一块黑/空白
-try { vscode.setState({ sevenfa4Panel: ${JSON.stringify(content.persistKey || '')} }); } catch (e) {}
+try { vscode.setState({ vscode7fa4Panel: ${JSON.stringify(content.persistKey || '')} }); } catch (e) {}
 ${content.script}
 </script>
 </body>

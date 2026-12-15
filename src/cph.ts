@@ -12,9 +12,9 @@ import { unzipTo } from './zip';
 const CPH_HOST = '127.0.0.1';
 const CPH_DEFAULT_PORT = 27121;
 
-/** 端口走设置 sevenfa4.cphPort，填错就退回默认值。 */
+/** 端口走设置 vscode-7fa4.cphPort，填错就退回默认值。 */
 function cphPort(): number {
-  const value = Number(vscode.workspace.getConfiguration('sevenfa4').get('cphPort'));
+  const value = Number(vscode.workspace.getConfiguration('vscode-7fa4').get('cphPort'));
   if (!Number.isFinite(value) || value <= 0 || value > 65535) {
     return CPH_DEFAULT_PORT;
   }
@@ -272,7 +272,7 @@ export async function cmdSendToCph(deps: CommandDeps, refArg?: unknown): Promise
     const message = error instanceof Error ? error.message : String(error);
     if (/ECONNREFUSED|ECONNRESET|connect|超时/i.test(message)) {
       vscode.window.showWarningMessage(
-        `CPH 没在运行：先打开 CPH-NG，它会在 127.0.0.1:${cphPort()} 上等题（端口可在设置 sevenfa4.cphPort 里改）。`,
+        `CPH 没在运行：先打开 CPH-NG，它会在 127.0.0.1:${cphPort()} 上等题（端口可在设置 vscode-7fa4.cphPort 里改）。`,
       );
     } else {
       vscode.window.showErrorMessage(`发送到 CPH 失败：${message}`);

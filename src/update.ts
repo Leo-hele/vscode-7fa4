@@ -210,7 +210,7 @@ export async function checkForUpdate(deps: UpdateDeps, options: { silent: boolea
             throw new Error(`下载校验失败（期望 ${build.sha256.slice(0, 12)}…，实际 ${digest.slice(0, 12)}…）`);
           }
         }
-        const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'sevenfa4-update-'));
+        const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'vscode-7fa4-update-'));
         const target = path.join(dir, fileName);
         fs.writeFileSync(target, data);
         progress.report({ message: '安装（会覆盖当前版本）' });

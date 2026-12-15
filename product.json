@@ -13,7 +13,8 @@
     "可自定义题目目录、代码文件名；题解多入口独立面板互不覆盖（题解正文 HTML 自动转 Markdown）；离座时编辑器自动只读",
     "模板练习：从「我的模板」题库（每人不同，自动翻页）抽题，支持原版随机或按篇 / 按章限定题库，抽中后状态栏倒计时（默认 5 小时可配置）",
     "启动自动检查更新（localhost:9080），可一键下载安装",
-    "改名为 VSCode-7fa4：显示名、vsix 文件名、产品页与更新源 key 统一（扩展 ID 7fa4.7fa4-oj 不变），并换上新的活动栏图标"
+    "改名为 VSCode-7fa4：显示名、vsix 文件名、产品页与更新源 key 统一（扩展 ID 7fa4.7fa4-oj 不变），并换上新的活动栏图标",
+    "设置项与命令前缀统一为 vscode-7fa4.*，产品页与插件文档同步更新"
   ],
   "install": "VS Code 扩展视图 → … → Install from VSIX → 选择 VSCode-7fa4.vsix；或命令行 code --install-extension VSCode-7fa4.vsix"
 }

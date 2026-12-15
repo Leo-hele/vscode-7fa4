@@ -362,7 +362,7 @@ export class StatementPanel {
     });
     this.panel.webview.onDidReceiveMessage((message: { type?: string }) => {
       if (message?.type === 'pull' && this.pullToken) {
-        void vscode.commands.executeCommand('sevenfa4.pull', { pid: this.pullToken, token: this.pullToken });
+        void vscode.commands.executeCommand('vscode-7fa4.pull', { pid: this.pullToken, token: this.pullToken });
       }
     });
   }
@@ -377,7 +377,7 @@ export class StatementPanel {
     let panel = StatementPanel.panels.get(key);
     if (!panel) {
       const webviewPanel = vscode.window.createWebviewPanel(
-        'sevenfa4.statement',
+        'vscode-7fa4.statement',
         title,
         { viewColumn: vscode.ViewColumn.Beside, preserveFocus: true },
         { enableScripts: true, retainContextWhenHidden: true, localResourceRoots: [
@@ -472,7 +472,7 @@ ${renderMarkdown(text)}
   var bs = String.fromCharCode(92);
   var api = typeof acquireVsCodeApi === 'function' ? acquireVsCodeApi() : null;
   // 重载窗口后用来还原题面面板
-  if (api) { try { api.setState({ sevenfa4Statement: ${JSON.stringify(this.key)} }); } catch (e) {} }
+  if (api) { try { api.setState({ vscode7fa4Statement: ${JSON.stringify(this.key)} }); } catch (e) {} }
   var pullButton = document.getElementById('pull-btn');
   if (pullButton && api) {
     pullButton.addEventListener('click', function () { api.postMessage({ type: 'pull' }); });

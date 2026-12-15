@@ -157,7 +157,7 @@ export class RanklistProvider implements vscode.TreeDataProvider<RankNode> {
     );
     if (node.row.uid) {
       item.command = {
-        command: 'sevenfa4.openUserPage',
+        command: 'vscode-7fa4.openUserPage',
         title: '打开用户主页',
         arguments: [node.row.uid],
       };
@@ -174,7 +174,7 @@ export class RanklistProvider implements vscode.TreeDataProvider<RankNode> {
         kind: 'info',
         label: `${MODE_INFO[this.mode].title}（点击切换进度 / Quiz）`,
         description: this.me ? `当前用户 ${this.me}` : undefined,
-        command: 'sevenfa4.switchRanklist',
+        command: 'vscode-7fa4.switchRanklist',
       },
     ];
     if (this.loading && !this.rows.length) {

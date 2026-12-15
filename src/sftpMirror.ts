@@ -7,7 +7,7 @@ import { resolveSftpGoAuth } from './uploadAuth';
 
 /** rclone 装不上时的退路：把远端目录真的同步到本地 `<工作区>/sftp`，资源管理器/其他程序都能用。 */
 
-const SYNCED_AT_KEY = 'sevenfa4.sftpMirrorSyncedAt';
+const SYNCED_AT_KEY = 'vscode-7fa4.sftpMirrorSyncedAt';
 const MAX_DEPTH = 6;
 const MAX_ENTRIES = 20000;
 
@@ -26,14 +26,14 @@ export interface MirrorStats {
 }
 
 function cfg(): vscode.WorkspaceConfiguration {
-  return vscode.workspace.getConfiguration('sevenfa4');
+  return vscode.workspace.getConfiguration('vscode-7fa4');
 }
 
 function message(error: unknown): string {
   return error instanceof Error ? error.message : String(error);
 }
 
-/** 本地同步目录：和 rclone 模式共用 sevenfa4.sftpMountDir（默认 <工作区>/sftp）。 */
+/** 本地同步目录：和 rclone 模式共用 vscode-7fa4.sftpMountDir（默认 <工作区>/sftp）。 */
 export function mirrorDir(): string | undefined {
   const raw = String(cfg().get('sftpMountDir') || 'sftp').trim() || 'sftp';
   if (path.isAbsolute(raw)) {
@@ -116,7 +116,7 @@ async function walk(
 }
 
 /**
- * 把远端目录（sevenfa4.sftpMountPath，默认 /）同步成本地真实文件。
+ * 把远端目录（vscode-7fa4.sftpMountPath，默认 /）同步成本地真实文件。
  * 只下载有变化的文件（大小不同），超过单文件/总大小上限的跳过并记日志。
  */
 export async function mirrorSftp(
@@ -212,7 +212,7 @@ export function registerSftpMirror(
 ): void {
   const deps: MirrorDeps = { context, secrets, log };
   context.subscriptions.push(
-    vscode.commands.registerCommand('sevenfa4.sftpSync', async () => {
+    vscode.commands.registerCommand('vscode-7fa4.sftpSync', async () => {
       try {
         await mirrorSftp(deps, { interactive: true });
       } catch (error) {
@@ -221,11 +221,11 @@ export function registerSftpMirror(
         void vscode.window.showErrorMessage(`同步 SFTP 失败：${text}`);
       }
     }),
-    vscode.commands.registerCommand('sevenfa4.sftpStatus', async () => {
+    vscode.commands.registerCommand('vscode-7fa4.sftpStatus', async () => {
       const dir = mirrorDir();
       const last = Number(deps.context.globalState.get<number>(SYNCED_AT_KEY) || 0);
       const when = last ? new Date(last).toLocaleString() : '还没同步过';
-      const remote = String(vscode.workspace.getConfiguration('sevenfa4').get('sftpMountPath') || '/');
+      const remote = String(vscode.workspace.getConfiguration('vscode-7fa4').get('sftpMountPath') || '/');
       const button = '查看目录';
       const answer = await vscode.window.showInformationMessage(
         `SFTP 同步：${remote} → ${dir || '（没有工作区）'}；上次：${when}`,

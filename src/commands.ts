@@ -76,7 +76,7 @@ function startPracticeTimer(label: string, minutes: number): void {
   stopPracticeTimer();
   const endAt = Date.now() + Math.max(1, minutes) * 60_000;
   const bar = vscode.window.createStatusBarItem(vscode.StatusBarAlignment.Left, 88);
-  bar.command = 'sevenfa4.practiceTimer';
+  bar.command = 'vscode-7fa4.practiceTimer';
   bar.tooltip = `模板练习：${label}（点击查看/结束计时）`;
   bar.show();
   const state: PracticeTimerState = { endAt, label, bar, handle: 0 as unknown as ReturnType<typeof setInterval> };
@@ -148,7 +148,7 @@ const sleep = (ms: number) => new Promise<void>((resolve) => setTimeout(resolve,
 
 /**
  * 本地跑样例的时限：优先用题目 meta.json 里的 `time`（题面写的 "1000 ms" / "1 s"），
- * 没有才退回设置 sevenfa4.timeLimit（秒）。这样站点 1s 的题本地就是 1s 判 TLE。
+ * 没有才退回设置 vscode-7fa4.timeLimit（秒）。这样站点 1s 的题本地就是 1s 判 TLE。
  */
 function timeLimitMsOf(meta: { time?: unknown } | undefined, fallbackSec: number): number {
   const text = String(meta?.time ?? '').trim();
@@ -554,7 +554,7 @@ export async function cmdLogout(deps: CommandDeps): Promise<void> {
   await deps.session.logout();
   deps.problems.clear();
   deps.submissions.clear();
-  await deps.context.workspaceState.update('sevenfa4.submissionFilter', {});
+  await deps.context.workspaceState.update('vscode-7fa4.submissionFilter', {});
   vscode.window.showInformationMessage('已清除本地会话');
 }
 
@@ -1273,7 +1273,7 @@ async function submitForeign(deps: CommandDeps, client: SevenFa4Client, prepared
             await followSubmission(client, sid, progress, token);
             await deps.submissions.reload();
             // 外站提交任务完成后也切到「提交记录」页
-            void vscode.commands.executeCommand('sevenfa4.revealSubmissions');
+            void vscode.commands.executeCommand('vscode-7fa4.revealSubmissions');
           }
           return;
         }
@@ -1449,7 +1449,7 @@ export async function cmdSubmit(deps: CommandDeps, uri?: vscode.Uri): Promise<vo
           vscode.window.showWarningMessage('已提交，但没有定位到评测记录；稍后在提交记录里查看。');
           await deps.submissions.reload();
           // 提交成功后切到面板的「提交记录」页
-          void vscode.commands.executeCommand('sevenfa4.revealSubmissions');
+          void vscode.commands.executeCommand('vscode-7fa4.revealSubmissions');
           return;
         }
         log(deps, `[评测] ${client.base}/submission/${sid}`);
@@ -1458,7 +1458,7 @@ export async function cmdSubmit(deps: CommandDeps, uri?: vscode.Uri): Promise<vo
         deps.submissions.refresh();
         void deps.submissions.reload();
         // 提交成功后切到面板的「提交记录」页（面板没开就打开）
-        void vscode.commands.executeCommand('sevenfa4.revealSubmissions');
+        void vscode.commands.executeCommand('vscode-7fa4.revealSubmissions');
         if (!settings().autoRefreshSubmissions) {
           vscode.window.showInformationMessage(`已提交：${client.base}/submission/${sid}`);
         }
@@ -1622,7 +1622,7 @@ export async function cmdRunSamples(deps: CommandDeps, uri?: vscode.Uri, options
         error: '编译失败',
         compileLog: compiled.log.trim().slice(0, 4000) || '(编译器没有输出)',
       });
-      void vscode.commands.executeCommand('sevenfa4.actions');
+      void vscode.commands.executeCommand('vscode-7fa4.actions');
       vscode.window.showErrorMessage('编译失败，面板里能看到完整编译输出');
       return;
     }
@@ -1663,7 +1663,7 @@ export async function cmdRunSamples(deps: CommandDeps, uri?: vscode.Uri, options
     const results: SampleCaseResult[] = [];
     const timeoutMs = timeLimitMsOf(localMeta, cfg.timeLimit);
     if (timeoutMs !== cfg.timeLimit * 1000) {
-      log(deps, `[时限] 用题目时限 ${fmtLimit(timeoutMs)}（设置 sevenfa4.timeLimit = ${cfg.timeLimit}s）`);
+      log(deps, `[时限] 用题目时限 ${fmtLimit(timeoutMs)}（设置 vscode-7fa4.timeLimit = ${cfg.timeLimit}s）`);
     }
     await vscode.window.withProgress(
       { location: vscode.ProgressLocation.Notification, title: `运行样例（${cases.length} 组）`, cancellable: true },
@@ -1792,14 +1792,14 @@ export async function cmdRunSamples(deps: CommandDeps, uri?: vscode.Uri, options
     log(deps, `[结果] 通过 ${passed}/${cases.length}`);
     setSampleRun({ total: allCases.length, passed, cases: results });
     // 直接开面板：通过/失败、每组差异都在界面上，不用翻输出
-    void vscode.commands.executeCommand('sevenfa4.actions');
+    void vscode.commands.executeCommand('vscode-7fa4.actions');
     vscode.window.showInformationMessage(
       passed === cases.length ? `样例全部通过（${passed}/${cases.length}）` : `样例通过 ${passed}/${cases.length}，详见面板`,
     );
   } catch (error) {
     log(deps, `[错误] ${messageOf(error)}`);
     setSampleRun({ total: 0, passed: 0, cases: [], error: messageOf(error) });
-    void vscode.commands.executeCommand('sevenfa4.actions');
+    void vscode.commands.executeCommand('vscode-7fa4.actions');
     vscode.window.showErrorMessage(messageOf(error));
   } finally {
     sampleRunBusy = false;
@@ -1872,7 +1872,7 @@ export async function cmdEditSample(deps: CommandDeps, uri?: vscode.Uri, indexAr
       writeText(ansPath, '');
       log(deps, `[样例] 新建 #${num}：${inPath} / ${ansPath}`);
       // 不打开文件编辑器：在 7FA4 面板的样例卡片框里直接编辑
-      await vscode.commands.executeCommand('sevenfa4.hubProblem');
+      await vscode.commands.executeCommand('vscode-7fa4.hubProblem');
       vscode.window.showInformationMessage(`已新建样例 #${num}：在面板的样例卡片里直接填写输入与期望输出，会自动保存。`);
     };
 
@@ -2090,7 +2090,7 @@ function findStressFile(folder: string, kind: 'brute' | 'gen', exclude: string[]
 
 /** 设置编译参数（不再有固定 -std=）。 */
 export async function cmdSetCompileArgs(deps: CommandDeps): Promise<void> {
-  const cfg = vscode.workspace.getConfiguration('sevenfa4');
+  const cfg = vscode.workspace.getConfiguration('vscode-7fa4');
   const value = await vscode.window.showInputBox({
     prompt: '编译参数（空格分隔，原样放在源码文件名之前）',
     value: settings().compileArgs,
@@ -2425,7 +2425,7 @@ export async function cmdOpenSubmission(deps: CommandDeps, sidArg?: unknown): Pr
 // ---------------------------------------------------------------- 其他
 
 export async function cmdEditTemplate(deps: CommandDeps): Promise<void> {
-  const cfg = vscode.workspace.getConfiguration('sevenfa4');
+  const cfg = vscode.workspace.getConfiguration('vscode-7fa4');
   const configured = String(cfg.get('template') || '').trim();
   const base = vscode.workspace.workspaceFolders?.[0]?.uri.fsPath || deps.context.globalStorageUri.fsPath;
   // 配置的路径优先；没了就按常见落点自动找回（插件更新会删掉旧模板文件）
@@ -2537,7 +2537,7 @@ export async function cmdProblemHelp(deps: CommandDeps, refArg?: unknown): Promi
 }
 
 export function cmdOpenSettings(): void {
-  void vscode.commands.executeCommand('workbench.action.openSettings', 'sevenfa4');
+  void vscode.commands.executeCommand('workbench.action.openSettings', 'vscode-7fa4');
 }
 
 /** 打开扩展自带的使用说明（VSIX 里打包的 README），顺便展示加载进度。 */
@@ -2560,7 +2560,7 @@ export async function cmdHelp(deps: CommandDeps): Promise<void> {
           '',
           '- 点状态栏「7FA4」登录，侧边栏题目树可刷新/搜索/拉取',
           '- 编辑器右上角：跑样例 / 提交 / 对拍',
-          '- 命令面板输入 `7FA4` 查看全部命令，设置里搜 `sevenfa4`',
+          '- 命令面板输入 `7FA4` 查看全部命令，设置里搜 `vscode-7fa4`',
           '',
           '完整说明见项目 README.md。',
         ].join('\n');
@@ -2696,7 +2696,7 @@ export async function cmdUpload(deps: CommandDeps, uriArg?: unknown): Promise<vo
 
 export async function applyFilter(deps: CommandDeps, filter: SubmissionFilter): Promise<void> {
   await deps.submissions.setFilter(filter);
-  await deps.context.workspaceState.update('sevenfa4.submissionFilter', filter);
+  await deps.context.workspaceState.update('vscode-7fa4.submissionFilter', filter);
   const desc = hasFilter(filter) ? `筛选：${describePlain(filter)}` : '已清除筛选';
   vscode.window.showInformationMessage(`提交记录${desc}`);
 }
@@ -3113,9 +3113,9 @@ export async function cmdDoctor(deps: CommandDeps): Promise<void> {
   }
 
   try {
-    await deps.secrets.store('sevenfa4.doctor', 'ok');
-    const value = await deps.secrets.get('sevenfa4.doctor');
-    await deps.secrets.delete('sevenfa4.doctor');
+    await deps.secrets.store('vscode-7fa4.doctor', 'ok');
+    const value = await deps.secrets.get('vscode-7fa4.doctor');
+    await deps.secrets.delete('vscode-7fa4.doctor');
     if (value !== 'ok') {
       line('[密钥存储] 读写异常，会话/密码会落到 globalState（明文）');
     } else if (deps.secrets.usingFallback) {
@@ -3270,7 +3270,7 @@ function practiceKey(no: string): { prefix: string; noKey: number[] } {
 /**
  * 模板练习：类似站点 contest 的随机抽题，支持限定题库（按篇/章）与计时。
  * 原版模式从全部题目随机抽；篇/章模式按题号前缀分组后抽；
- * 抽中后启动状态栏倒计时（时长 sevenfa4.practiceMinutes，默认 5 小时）。
+ * 抽中后启动状态栏倒计时（时长 vscode-7fa4.practiceMinutes，默认 5 小时）。
  */
 export async function cmdTemplatePractice(deps: CommandDeps): Promise<void> {
   try {
@@ -3408,7 +3408,7 @@ export async function cmdUnskipProblems(deps: CommandDeps): Promise<void> {
   for (const item of picked) {
     deps.problems.unskip(item.pid);
   }
-  await deps.context.workspaceState.update('sevenfa4.ignored', deps.problems.ignoredIds);
+  await deps.context.workspaceState.update('vscode-7fa4.ignored', deps.problems.ignoredIds);
   vscode.window.showInformationMessage(`已恢复 ${picked.length} 题`);
 }
 
@@ -3438,7 +3438,7 @@ async function setEditorsLocked(locked: boolean): Promise<void> {
 }
 
 /** 登录/返回座位用的密码（只存在 SecretStorage，不落明文配置）。 */
-const SEAT_PASSWORD_KEY = 'sevenfa4.seatPassword';
+const SEAT_PASSWORD_KEY = 'vscode-7fa4.seatPassword';
 
 export async function saveSeatPassword(deps: CommandDeps, password: string): Promise<void> {
   // 登录成功后才调用（调用点都在成功分支里）；设置里可以整体关掉
