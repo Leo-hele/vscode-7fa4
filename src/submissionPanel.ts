@@ -31,6 +31,7 @@ const STYLE = `
   table.cases td.num { font-variant-numeric: tabular-nums; }
   .case-ok { color: #21ba45; }
   .case-bad { color: #db2828; }
+  .case-grey { color: #888; }
   details.iobox { margin: 8px 0 2px; }
   details.iobox summary { cursor: pointer; color: #1678c2; font-size: 12px; }
   pre.box { background: #fff; border: 1px solid #e3e3e3; border-radius: 4px; padding: 8px 10px; font-size: 12px; overflow: auto; max-height: 260px; white-space: pre-wrap; word-break: break-all; }
@@ -70,17 +71,59 @@ function caseOk(item: SubmissionCase): boolean {
   return Number(item.result?.scoringRate ?? 0) >= 1;
 }
 
+/** 站点（Hydro）测试点 result.type 数字 → 短标签；不知道的类型再按得分回退到 AC/WA。 */
+const CASE_TYPE_LABELS: Record<number, string> = {
+  0: 'AC',
+  1: 'WA',
+  2: 'TLE',
+  3: 'MLE',
+  4: 'OLE',
+  5: 'RE',
+  6: 'CE',
+  7: 'SE',
+  8: 'SPJ',
+  9: 'Hack 成功',
+  10: 'Hack 失败',
+  11: '被 Hack',
+  12: '跳过',
+  13: '已取消',
+  14: '已抓取',
+  15: '等待中',
+  16: '评测中',
+  17: '编译中',
+  18: '忽略',
+  21: '跳过',
+};
+
+/** 等待/跳过这类中性状态不标红 */
+const CASE_NEUTRAL_TYPES = new Set([12, 13, 14, 15, 16, 17, 18, 21]);
+
 function caseStatus(item: SubmissionCase): string {
-  if (item.result?.type === undefined) {
+  const type = item.result?.type;
+  if (type === undefined) {
     return '未评测';
   }
+  const label = CASE_TYPE_LABELS[Number(type)];
+  if (label) {
+    return label;
+  }
   return caseOk(item) ? 'AC' : 'WA';
+}
+
+function caseTone(item: SubmissionCase): string {
+  const type = item.result?.type;
+  if (type === undefined) {
+    return caseOk(item) ? 'case-ok' : 'case-bad';
+  }
+  if (CASE_NEUTRAL_TYPES.has(Number(type))) {
+    return 'case-grey';
+  }
+  return Number(type) === 0 || caseOk(item) ? 'case-ok' : 'case-bad';
 }
 
 function subtaskHtml(index: number, subtask: { score?: number; cases?: SubmissionCase[] }): string {
   const cases = subtask.cases || [];
   const rows = cases.map((item, i) => {
-    const ok = caseOk(item);
     const r = item.result || {};
     const score = Math.trunc((r.scoringRate ?? 0) * 100);
     const note = [r.spjMessage, r.systemMessage]
@@ -89,7 +132,7 @@ function subtaskHtml(index: number, subtask: { score?: number; cases?: Submissio
       .slice(0, 120);
     return `<tr>
       <td class="num">${i + 1}</td>
-      <td class="${ok ? 'case-ok' : 'case-bad'}">${caseStatus(item)}</td>
+      <td class="${caseTone(item)}">${caseStatus(item)}</td>
       <td class="num">${score}</td>
       <td class="num">${Number(r.time ?? 0)} ms</td>
       <td class="num">${Number(r.memory ?? 0)} KiB</td>
