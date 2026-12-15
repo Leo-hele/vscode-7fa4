@@ -370,7 +370,10 @@ const SCRIPT = `const $ = (id) => document.getElementById(id);
     return sec >= 1 ? sec.toFixed(2) + ' s' : Math.round(sec * 1000) + ' ms';
   }
 
-  function caseRow(item, index) {
+  function caseRow(item, fallbackIndex) {
+    // 只跑某一组时后端只回 1 条结果：编号 /「只跑这组」/「打开文件」都要用结果自带的
+    // 原始序号，否则第 3 组会被画成第 1 组，再点运行就真去跑第 1 组了
+    const index = Number.isInteger(item && item.index) ? item.index : fallbackIndex;
     const verdict = String(item.verdict || '');
     const ok = verdict === 'AC';
     const row = document.createElement('div');

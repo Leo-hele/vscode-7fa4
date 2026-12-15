@@ -214,7 +214,8 @@ export interface Samples {
   [key: string]: string;
 }
 
-/** 题面里的「样例 N 输入/输出」小节 → { 'N:输入': 内容 }。 */
+/** 题面里的「样例 N 输入/输出」小节 → { 'N:输入': 内容 }。
+ *  也认 `## 样例1` 这种小节里放两段代码（先输入、后输出）的写法。 */
 export function parseSamples(markdown: string): Samples {
   const samples: Samples = {};
   const sectionRe = /^#{1,6}\s*样例\s*(\d+)\s*(输入|输出)\s*$([\s\S]*?)(?=^#{1,6}\s|(?![\s\S]))/gm;
@@ -226,6 +227,22 @@ export function parseSamples(markdown: string): Samples {
     const fence = /```[^\n]*\n([\s\S]*?)```/.exec(block);
     const content = fence ? fence[1] : block.trim();
     samples[`${index}:${kind}`] = content.replace(/\n+$/, '') + '\n';
+  }
+
+  // `## 样例1` / `## 样例 1`：小节里没有 输入/输出 字样时，按代码块顺序当输入、输出
+  const plainRe = /^#{1,6}\s*样例\s*#?\s*(\d+)\s*$([\s\S]*?)(?=^#{1,6}\s|(?![\s\S]))/gm;
+  while ((match = plainRe.exec(markdown)) !== null) {
+    const index = match[1];
+    if (samples[`${index}:输入`] || samples[`${index}:输出`]) {
+      continue;   // 已经用带 输入/输出 的小节解析过了
+    }
+    const fences = [...match[2].matchAll(/```[^\n]*\n([\s\S]*?)```/g)].map((hit) => hit[1]);
+    if (fences.length >= 2) {
+      samples[`${index}:输入`] = fences[0].replace(/\n+$/, '') + '\n';
+      samples[`${index}:输出`] = fences[1].replace(/\n+$/, '') + '\n';
+    } else if (fences.length === 1 && /输入/.test(match[2]) && !/输出/.test(match[2])) {
+      samples[`${index}:输入`] = fences[0].replace(/\n+$/, '') + '\n';
+    }
   }
   return samples;
 }

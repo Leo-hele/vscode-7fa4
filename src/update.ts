@@ -10,9 +10,11 @@ import { CookieJar, HttpClient } from './http';
 /** 更新源默认走本机 9080（静态文件代理）。 */
 export const DEFAULT_UPDATE_URL = 'http://localhost:9080';
 /** version.json 是「产品名 → 构建信息」的字典，插件只读自己这一项。 */
-export const PRODUCT_ID = '7fa4-extensions';
+export const PRODUCT_ID = 'VSCode-7fa4';
+/** 改名前用过的 key，旧站点上只有它时也能读到更新信息。 */
+const LEGACY_PRODUCT_IDS = ['7fa4-extension', '7fa4-extensions'];
 const VERSION_FILE = 'version.json';
-const DEFAULT_VSIX = '7fa4-extensions.vsix';
+const DEFAULT_VSIX = 'VSCode-7fa4.vsix';
 
 export interface RemoteBuild {
   version: string;
@@ -91,8 +93,11 @@ export async function fetchRemoteBuild(base = updateBase(), product = PRODUCT_ID
   if (!data || typeof data !== 'object' || Array.isArray(data)) {
     throw new Error(`${url} 不是「产品名 → 版本信息」的字典`);
   }
-  // 兼容旧的扁平格式（整份文件就是单个产品的信息）
-  const entry = (data[product] ?? (data.version ? data : undefined)) as RemoteBuild | undefined;
+  // 兼容旧的扁平格式（整份文件就是单个产品的信息），也兼容改名前用过的产品 key
+  const legacyKey = LEGACY_PRODUCT_IDS.find((key) => data[key]);
+  const entry = (data[product]
+    ?? (legacyKey ? data[legacyKey] : undefined)
+    ?? (data.version ? data : undefined)) as RemoteBuild | undefined;
   if (!entry || typeof entry !== 'object' || !entry.version) {
     const keys = Object.keys(data).join(', ') || '（空）';
     throw new Error(`${url} 里没有产品「${product}」的版本信息，现有：${keys}`);

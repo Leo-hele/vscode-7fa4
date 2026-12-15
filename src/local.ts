@@ -310,10 +310,11 @@ export class ProblemWorkspace {
     });
   }
 
-  async compile(source: string, exe: string, signal?: AbortSignal): Promise<{ ok: boolean; log: string }> {
+  async compile(source: string, exe: string, signal?: AbortSignal, extraArgs: string[] = [], force = false): Promise<{ ok: boolean; log: string }> {
     const cfg = settings();
-    // 编译参数完全由设置决定（默认 -O2 -pipe），想开什么标准自己写在 compileArgs 里
-    const extra = cfg.compileArgs.split(/\s+/).filter(Boolean);
+    // 编译参数完全由设置决定（默认 -O2 -pipe），想开什么标准自己写在 compileArgs 里；
+    // extraArgs 给 SPJ checker 这类特殊编译用（比如补一个 -I 让 testlib.h 能找到）
+    const extra = [...cfg.compileArgs.split(/\s+/).filter(Boolean), ...extraArgs];
     const args = [...extra, source, '-o', exe];
     try {
       fs.mkdirSync(path.dirname(exe), { recursive: true });
@@ -321,14 +322,16 @@ export class ProblemWorkspace {
       // 目录已存在
     }
     // 增量复用：源码没改过就直接用上次的可执行文件（exe 路径要稳定，见 cmdRunSamples）
-    try {
-      const srcTime = fs.statSync(source).mtimeMs;
-      const exeStat = fs.statSync(exe);
-      if (exeStat.isFile() && exeStat.size > 0 && exeStat.mtimeMs >= srcTime) {
-        return { ok: true, log: '' };
+    if (!force) {
+      try {
+        const srcTime = fs.statSync(source).mtimeMs;
+        const exeStat = fs.statSync(exe);
+        if (exeStat.isFile() && exeStat.size > 0 && exeStat.mtimeMs >= srcTime) {
+          return { ok: true, log: '' };
+        }
+      } catch {
+        // 没有旧产物：正常编译
       }
-    } catch {
-      // 没有旧产物：正常编译
     }
     return new Promise((resolve) => {
       const child = spawn(cfg.compiler, args, { windowsHide: true });

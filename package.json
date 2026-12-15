@@ -1,17 +1,17 @@
 {
   "name": "7fa4-oj",
-  "displayName": "7FA4 OJ",
-  "description": "在 VS Code 里完成 7FA4 OJ 的登录、看题、拉题面、本地评测、对拍与提交",
-  "version": "2.4.38",
+  "displayName": "VSCode-7fa4",
+  "description": "在 VS Code 里完成 7FA4 的登录、看题、拉题面、本地评测、对拍与提交",
+  "version": "2.4.46",
   "publisher": "7fa4",
   "license": "MIT",
   "repository": {
     "type": "git",
-    "url": "https://github.com/Leo-hele/7fa4-extension.git"
+    "url": "https://github.com/Leo-hele/vscode-7fa4.git"
   },
-  "homepage": "https://github.com/Leo-hele/7fa4-extension#readme",
+  "homepage": "https://github.com/Leo-hele/vscode-7fa4#readme",
   "bugs": {
-    "url": "https://github.com/Leo-hele/7fa4-extension/issues"
+    "url": "https://github.com/Leo-hele/vscode-7fa4/issues"
   },
   "engines": {
     "vscode": "^1.57.0"
@@ -62,6 +62,8 @@
     "onCommand:sevenfa4.xydLogin",
     "onCommand:sevenfa4.xydPull",
     "onCommand:sevenfa4.setVjudgeCookie",
+    "onCommand:sevenfa4.vjudgeSearch",
+    "onCommand:sevenfa4.vjudgeCookieStatus",
     "onCommand:sevenfa4.upload",
     "onCommand:sevenfa4.filterSubmissions",
     "onCommand:sevenfa4.clearSubmissionFilter",
@@ -338,6 +340,16 @@
       {
         "command": "sevenfa4.setVjudgeCookie",
         "title": "设置 vjudge Cookie（JSESSIONID）",
+        "category": "7FA4"
+      },
+      {
+        "command": "sevenfa4.vjudgeSearch",
+        "title": "搜索 vjudge 题目",
+        "category": "7FA4"
+      },
+      {
+        "command": "sevenfa4.vjudgeCookieStatus",
+        "title": "检查 vjudge Cookie 是否有效",
         "category": "7FA4"
       },
       {

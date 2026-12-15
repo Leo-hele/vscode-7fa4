@@ -7,7 +7,7 @@ import * as path from 'path';
 import * as vscode from 'vscode';
 import {
   ERRORS, HINT_CONFIRM_REQUIRED, ProblemMeta, SevenFa4Client, SubmissionDetailProbe, fetchVjudgeProblem,
-  foreignOf, isVjudgeForeign, parseProblemRows, resultState, vjudgeUrl,
+  foreignOf, isVjudgeForeign, parseProblemRows, resultState, vjudgeSearch, vjudgeSessionUser, vjudgeUrl,
 } from './api';
 import { DEFAULT_TEMPLATE } from './constants';
 import { SecretLike, settings, templateCandidates, VJ_COOKIE_KEY, XYD_COOKIE_KEY, XYD_TOKEN_KEY, XYD_USER_KEY } from './config';
@@ -229,6 +229,74 @@ export async function cmdSetVjudgeCookie(deps: CommandDeps): Promise<void> {
     await deps.secrets.delete(VJ_COOKIE_KEY);
     log(deps, '[vjudge] Cookie 已清除');
     vscode.window.showInformationMessage('vjudge Cookie 已清除');
+  }
+}
+
+/** 搜 vjudge 题目：关键词 / 题号 → 列表 → 浏览器打开（对应 vj_api.py 的 search）。 */
+export async function cmdVjudgeSearch(deps: CommandDeps): Promise<void> {
+  const cookie = await vjudgeCookieOf(deps);
+  if (!cookie) {
+    void vscode.window.showWarningMessage('先执行「7FA4: 设置 vjudge Cookie」——vjudge 现在登录后才能搜题和看题面。');
+    return;
+  }
+  const keyword = await vscode.window.showInputBox({
+    prompt: 'vjudge 搜索：标题关键词（也可以直接填题号，如 P5605）',
+    ignoreFocusOut: true,
+  });
+  if (keyword === undefined || !keyword.trim()) {
+    return;
+  }
+  let rows;
+  try {
+    rows = await vscode.window.withProgress(
+      { location: vscode.ProgressLocation.Notification, title: '搜索 vjudge' },
+      () => vjudgeSearch(keyword.trim(), cookie),
+    );
+  } catch (error) {
+    log(deps, `[vjudge] 搜索失败：${messageOf(error)}`);
+    void vscode.window.showErrorMessage(`vjudge 搜索失败：${messageOf(error)}`);
+    return;
+  }
+  log(deps, `[vjudge] 「${keyword.trim()}」命中 ${rows.length} 条`);
+  if (!rows.length) {
+    void vscode.window.showInformationMessage(
+      `vjudge 没搜到「${keyword.trim()}」（Cookie 失效时站点也返回空结果，可用「检查 vjudge Cookie」确认）`);
+    return;
+  }
+  const picked = await vscode.window.showQuickPick(
+    rows.map((row) => ({
+      label: `${row.oj}-${row.prob}`,
+      description: row.title,
+      url: vjudgeUrl(row.oj, row.prob),
+    })),
+    { placeHolder: `共 ${rows.length} 条，选中用浏览器打开`, ignoreFocusOut: true },
+  );
+  if (picked) {
+    await vscode.env.openExternal(vscode.Uri.parse(picked.url));
+  }
+}
+
+/** 检查已保存的 vjudge Cookie 还能不能用（对应 vj_api.py 的 logged_in）。 */
+export async function cmdVjudgeCookieStatus(deps: CommandDeps): Promise<void> {
+  const cookie = await vjudgeCookieOf(deps);
+  if (!cookie) {
+    void vscode.window.showWarningMessage('还没设置 vjudge Cookie（7FA4: 设置 vjudge Cookie）');
+    return;
+  }
+  let user = '';
+  try {
+    user = await vjudgeSessionUser(cookie);
+  } catch (error) {
+    log(deps, `[vjudge] Cookie 检查失败：${messageOf(error)}`);
+    void vscode.window.showErrorMessage(`vjudge Cookie 检查失败：${messageOf(error)}`);
+    return;
+  }
+  if (user) {
+    log(deps, `[vjudge] Cookie 有效，用户 ${user}`);
+    void vscode.window.showInformationMessage(`vjudge Cookie 有效，登录用户：${user}`);
+  } else {
+    log(deps, '[vjudge] Cookie 已失效');
+    void vscode.window.showWarningMessage('vjudge Cookie 已失效（游客态），请从浏览器重新复制 JSESSIONID');
   }
 }
 
@@ -1480,7 +1548,15 @@ async function sourceForLocal(deps: CommandDeps, uri?: vscode.Uri): Promise<{ so
   return { source, folder };
 }
 
+/** 同一时间只允许一轮样例在跑：两轮共用同一个构建目录，重叠会互相踩（RE: spawn main.exe ENOENT）。 */
+let sampleRunBusy = false;
+
 export async function cmdRunSamples(deps: CommandDeps, uri?: vscode.Uri, options?: { onlyIndex?: number }): Promise<void> {
+  if (sampleRunBusy) {
+    void vscode.window.showWarningMessage('样例还在跑，等这一轮结束再点（避免两轮抢同一个构建目录）。');
+    return;
+  }
+  sampleRunBusy = true;
   try {
     if (vscode.window.activeTextEditor) {
       await vscode.window.activeTextEditor.document.save();
@@ -1498,17 +1574,20 @@ export async function cmdRunSamples(deps: CommandDeps, uri?: vscode.Uri, options
     if (spj) {
       log(deps, `[SPJ] 该题评测方式为 ${String(localMeta.judge || 'Special Judge')}`);
     }
-    let cases = deps.workspace.collectSamples(folder);
-    if (!cases.length) {
+    const allCases = deps.workspace.collectSamples(folder);
+    if (!allCases.length) {
       throw new Error(`${path.join(folder, 'samples')} 下没有 .in 样例，先拉取题目`);
     }
+    // cases 只装本轮真正要跑的组；每组在题目里的原始序号单独记（结果面板按它编号、
+    // 「只跑这组」「打开文件」也按它找文件），否则只跑第 3 组会被当成第 1 组
+    let cases = allCases;
     const onlyIndex = options?.onlyIndex;
     if (onlyIndex !== undefined) {
-      if (!Number.isInteger(onlyIndex) || onlyIndex < 0 || onlyIndex >= cases.length) {
-        throw new Error(`没有第 ${onlyIndex + 1} 组样例（共 ${cases.length} 组）`);
+      if (!Number.isInteger(onlyIndex) || onlyIndex < 0 || onlyIndex >= allCases.length) {
+        throw new Error(`没有第 ${onlyIndex + 1} 组样例（共 ${allCases.length} 组）`);
       }
-      log(deps, `[样例] 只跑第 ${onlyIndex + 1} 组：${cases[onlyIndex].name}`);
-      cases = [cases[onlyIndex]];
+      log(deps, `[样例] 只跑第 ${onlyIndex + 1} 组：${allCases[onlyIndex].name}`);
+      cases = [allCases[onlyIndex]];
     }
     const io = deps.workspace.ioOf(folder);
     const cfg = settings();
@@ -1520,7 +1599,19 @@ export async function cmdRunSamples(deps: CommandDeps, uri?: vscode.Uri, options
     const exe = path.join(tempDir, process.platform === 'win32' ? 'main.exe' : 'main');
 
     log(deps, `[编译] ${picked.source}  (${cfg.compiler} ${cfg.compileArgs})`);
-    const compiled = await deps.workspace.compile(picked.source, exe);
+    // 编译期间给个进度条，不然几秒钟一点动静都没有，看着像卡死
+    let compiled = await vscode.window.withProgress(
+      { location: vscode.ProgressLocation.Notification, title: `编译 ${path.basename(picked.source)}` },
+      async () => {
+        let result = await deps.workspace.compile(picked.source, exe);
+        if (result.ok && !fs.existsSync(exe)) {
+          // 增量复用命中但文件已经不在了（被上一轮清理 / 系统临时目录清掉的）：强制重编
+          log(deps, '[编译] 可执行文件不见了，强制重编一次');
+          result = await deps.workspace.compile(picked.source, exe, undefined, [], true);
+        }
+        return result;
+      },
+    );
     if (!compiled.ok) {
       log(deps, '[编译失败]');
       log(deps, compiled.log.trim().slice(0, 3000) || '(无输出)');
@@ -1548,7 +1639,16 @@ export async function cmdRunSamples(deps: CommandDeps, uri?: vscode.Uri, options
         const suffix = process.platform === 'win32' ? '.exe' : '';
         checkerExe = path.join(tempDir, 'checker' + suffix);
         log(deps, `[SPJ] 用 ${path.basename(checkerSource)} 判定样例`);
-        const built = await deps.workspace.compile(checkerSource, checkerExe);
+        // checker 基本都是 testlib 写的，插件自带一份 testlib.h 并补 -I，省得自己找
+        const testlibDir = path.join(deps.context.extensionUri.fsPath, 'resources');
+        const checkerArgs = fs.existsSync(path.join(testlibDir, 'testlib.h')) ? ['-I', testlibDir] : [];
+        // testlib.h 一个头就 20 万字节，-O2 编一次要 6 秒；checker 不需要跑得快，降到 -O1
+        checkerArgs.push('-O1');
+        log(deps, '[SPJ] 编译 checker（首次约 4~6 秒，之后按源码时间复用）');
+        const built = await vscode.window.withProgress(
+          { location: vscode.ProgressLocation.Notification, title: '编译 SPJ checker（首次较慢）' },
+          () => deps.workspace.compile(checkerSource, checkerExe, undefined, checkerArgs),
+        );
         if (!built.ok) {
           log(deps, '[SPJ] checker 编译失败，退回逐行比较');
           log(deps, built.log.trim().slice(0, 1200));
@@ -1573,7 +1673,9 @@ export async function cmdRunSamples(deps: CommandDeps, uri?: vscode.Uri, options
             break;
           }
           const item = cases[i];
-          progress.report({ message: `${i + 1}/${cases.length} ${item.name}` });
+          // 原始序号：只跑一组时 cases[i] 恒为 i=0，但它在题目里可能是第 3 组
+          const caseNo = onlyIndex !== undefined ? onlyIndex : i;
+          progress.report({ message: `${caseNo + 1}/${allCases.length} ${item.name}` });
           const input = fs.readFileSync(item.inputPath, 'utf8');
           const result = await deps.workspace.runWithIo(exe, input, timeoutMs, io);
           // 程序自己的 stderr 一律带到面板里（调试输出、运行时错误都在这里）
@@ -1593,8 +1695,9 @@ export async function cmdRunSamples(deps: CommandDeps, uri?: vscode.Uri, options
           }
 
           if (result.error === 'TLE') {
-            log(deps, `  [${i + 1}/${cases.length}] ${item.name}  TLE  >${fmtLimit(timeoutMs)}`);
+            log(deps, `  [${caseNo + 1}/${allCases.length}] ${item.name}  TLE  >${fmtLimit(timeoutMs)}`);
             results.push({
+              index: caseNo,
               name: item.name,
               verdict: 'TLE',
               elapsed: result.elapsed,
@@ -1605,12 +1708,13 @@ export async function cmdRunSamples(deps: CommandDeps, uri?: vscode.Uri, options
             continue;
           }
           if (result.error === 'RE') {
-            log(deps, `  [${i + 1}/${cases.length}] ${item.name}  RE  ${result.elapsed.toFixed(3)}s`);
+            log(deps, `  [${caseNo + 1}/${allCases.length}] ${item.name}  RE  ${result.elapsed.toFixed(3)}s`);
             const firstErr = result.stderr.trim().split('\n')[0]?.slice(0, 200) || '';
             if (firstErr) {
               log(deps, '      stderr: ' + firstErr);
             }
             results.push({
+              index: caseNo,
               name: item.name,
               verdict: 'RE',
               elapsed: result.elapsed,
@@ -1621,9 +1725,10 @@ export async function cmdRunSamples(deps: CommandDeps, uri?: vscode.Uri, options
             continue;
           }
           if (!item.expectedPath) {
-            log(deps, `  [${i + 1}/${cases.length}] ${item.name}  运行完成  ${result.elapsed.toFixed(3)}s（无期望输出）`);
+            log(deps, `  [${caseNo + 1}/${allCases.length}] ${item.name}  运行完成  ${result.elapsed.toFixed(3)}s（无期望输出）`);
             log(deps, '      输出: ' + (result.stdout.trim().split('\n')[0]?.slice(0, 120) || '(空)'));
             results.push({
+              index: caseNo,
               name: item.name,
               verdict: 'NO_EXPECT',
               elapsed: result.elapsed,
@@ -1649,8 +1754,9 @@ export async function cmdRunSamples(deps: CommandDeps, uri?: vscode.Uri, options
           const ok = verdict ? verdict.ok : normalizeOutput(result.stdout) === normalizeOutput(expected);
           if (ok) {
             passed += 1;
-            log(deps, `  [${i + 1}/${cases.length}] ${item.name}  AC${verdict ? '（checker）' : ''}  ${result.elapsed.toFixed(3)}s`);
+            log(deps, `  [${caseNo + 1}/${allCases.length}] ${item.name}  AC${verdict ? '（checker）' : ''}  ${result.elapsed.toFixed(3)}s`);
             results.push({
+              index: caseNo,
               name: item.name,
               verdict: 'AC',
               elapsed: result.elapsed,
@@ -1659,13 +1765,14 @@ export async function cmdRunSamples(deps: CommandDeps, uri?: vscode.Uri, options
             });
           } else {
             const diff = firstDiffLine(expected, result.stdout);
-            log(deps, `  [${i + 1}/${cases.length}] ${item.name}  ${spj ? '输出不同（SPJ）' : 'WA'}  ${result.elapsed.toFixed(3)}s`);
+            log(deps, `  [${caseNo + 1}/${allCases.length}] ${item.name}  ${spj ? '输出不同（SPJ）' : 'WA'}  ${result.elapsed.toFixed(3)}s`);
             if (verdict) {
               log(deps, `      checker: ${verdict.message}`);
             }
             log(deps, `      第 ${diff.line} 行  期望: ${diff.expected.slice(0, 120)}`);
             log(deps, `      第 ${diff.line} 行  实际: ${diff.actual.slice(0, 120)}`);
             results.push({
+              index: caseNo,
               name: item.name,
               verdict: 'WA',
               elapsed: result.elapsed,
@@ -1680,9 +1787,10 @@ export async function cmdRunSamples(deps: CommandDeps, uri?: vscode.Uri, options
         }
       },
     );
-    fs.rmSync(tempDir, { recursive: true, force: true });
+    // 构建目录保留下来下次复用（exe 稳定路径，见上面 tag 那段），别再删了——
+    // 删了会让「跑样例 / 只跑这组」重叠时前一轮的清理把后一轮刚要用的 main.exe 干掉（RE: ENOENT）
     log(deps, `[结果] 通过 ${passed}/${cases.length}`);
-    setSampleRun({ total: cases.length, passed, cases: results });
+    setSampleRun({ total: allCases.length, passed, cases: results });
     // 直接开面板：通过/失败、每组差异都在界面上，不用翻输出
     void vscode.commands.executeCommand('sevenfa4.actions');
     vscode.window.showInformationMessage(
@@ -1693,6 +1801,8 @@ export async function cmdRunSamples(deps: CommandDeps, uri?: vscode.Uri, options
     setSampleRun({ total: 0, passed: 0, cases: [], error: messageOf(error) });
     void vscode.commands.executeCommand('sevenfa4.actions');
     vscode.window.showErrorMessage(messageOf(error));
+  } finally {
+    sampleRunBusy = false;
   }
 }
 
@@ -1956,11 +2066,17 @@ function findCheckerFile(folder: string, configured?: string): string | undefine
       return file;
     }
   }
-  const files = fs.readdirSync(folder).filter((name) => CPP_EXTS.includes(path.extname(name).toLowerCase()));
-  for (const hint of ['checker', 'spj', 'judge', 'chk']) {
-    const hit = files.find((name) => name.toLowerCase().includes(hint));
-    if (hit) {
-      return path.join(folder, hit);
+  // 站点把 checker.cpp 放在附加文件 zip 里，拉题后解压到 samples/，所以三个地方都要找
+  for (const dir of [folder, path.join(folder, 'samples'), path.join(folder, 'stress')]) {
+    if (!fs.existsSync(dir)) {
+      continue;
+    }
+    const files = fs.readdirSync(dir).filter((name) => CPP_EXTS.includes(path.extname(name).toLowerCase()));
+    for (const hint of ['checker', 'spj', 'judge', 'chk']) {
+      const hit = files.find((name) => name.toLowerCase().includes(hint));
+      if (hit) {
+        return path.join(dir, hit);
+      }
     }
   }
   return undefined;

@@ -1170,13 +1170,13 @@ async function vjudgeGet(url: string, headers: Record<string, string>): Promise<
   }
 }
 
-/** 从 vjudge 取题面（需要登录 Cookie）。 */
-export async function fetchVjudgeProblem(oj: string, prob: string, cookie?: string): Promise<VjudgeStatement> {
-  const key = vjudgeKey(oj, prob);
-  const url = vjudgeUrl(oj, prob);
+/** vjudge 请求头（站点对 UA / Referer / Origin 都挑，Cookie 只走头部）。 */
+function vjudgeHeaders(url: string, cookie?: string, json = false): Record<string, string> {
   const headers: Record<string, string> = {
     'User-Agent': 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0.0.0 Safari/537.36',
-    'Accept': 'text/html,application/xhtml+xml,application/json;q=0.9,*/*;q=0.8',
+    'Accept': json
+      ? 'application/json, text/javascript, */*; q=0.01'
+      : 'text/html,application/xhtml+xml,application/json;q=0.9,*/*;q=0.8',
     'Accept-Language': 'zh-CN,zh;q=0.9,en;q=0.8',
     'Referer': url,
     'Origin': VJ_BASE,
@@ -1184,6 +1184,68 @@ export async function fetchVjudgeProblem(oj: string, prob: string, cookie?: stri
   if (cookie) {
     headers.Cookie = cookie.trim();
   }
+  return headers;
+}
+
+export interface VjudgeSearchRow {
+  id: string;
+  /** 原始 OJ 代号（luogu / CodeForces …） */
+  oj: string;
+  prob: string;
+  title: string;
+}
+
+/**
+ * 按关键词/题号搜 vjudge 题目（站点 /problem/data）。
+ * 未登录时站点会返回空数组——所以调用方要先确认 Cookie 有效。
+ */
+export async function vjudgeSearch(keyword: string, cookie?: string, limit = 20): Promise<VjudgeSearchRow[]> {
+  const query = [
+    'draw=1', 'start=0', `length=${limit}`, 'category=all', 'OJId=All',
+    'probNum=', `title=${encodeURIComponent(keyword.trim())}`, 'source=',
+  ].join('&');
+  const url = `${VJ_BASE}/problem/data?${query}`;
+  const headers = vjudgeHeaders(`${VJ_BASE}/problem`, cookie, true);
+  headers['X-Requested-With'] = 'XMLHttpRequest';
+  const response = await vjudgeGet(url, headers);
+  if (response.status !== 200) {
+    throw new Error(`vjudge 搜索失败（HTTP ${response.status}）`);
+  }
+  let data: Record<string, unknown>;
+  try {
+    data = JSON.parse(response.text) as Record<string, unknown>;
+  } catch {
+    throw new Error(`vjudge 搜索返回的不是 JSON：${response.text.slice(0, 120)}`);
+  }
+  const rows = (data.data as Array<Record<string, unknown>>) || [];
+  return rows
+    .map((row) => ({
+      id: String(row.id ?? ''),
+      oj: String(row.originOJ ?? ''),
+      prob: String(row.originProb ?? ''),
+      title: String(row.title ?? ''),
+    }))
+    .filter((row) => row.oj && row.prob);
+}
+
+/**
+ * 用 Cookie 探一下 vjudge 登录态：返回用户名，空串表示 Cookie 已失效（游客）。
+ * 对应 vj_api.py 里的 logged_in()。
+ */
+export async function vjudgeSessionUser(cookie: string): Promise<string> {
+  const response = await vjudgeGet(`${VJ_BASE}/problem`, vjudgeHeaders(`${VJ_BASE}/problem`, cookie));
+  if (response.status !== 200) {
+    return '';
+  }
+  const match = /name="username"[^>]*value="([^"]*)"/.exec(response.text);
+  return match ? match[1] : '';
+}
+
+/** 从 vjudge 取题面（需要登录 Cookie）。 */
+export async function fetchVjudgeProblem(oj: string, prob: string, cookie?: string): Promise<VjudgeStatement> {
+  const key = vjudgeKey(oj, prob);
+  const url = vjudgeUrl(oj, prob);
+  const headers = vjudgeHeaders(url, cookie);
 
   const page = await vjudgeGet(url, headers);
   if (page.status === 404) {

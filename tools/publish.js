@@ -2,7 +2,7 @@
 // 一键发布：编译 → 打包 VSIX → 上传到 5308（SFTPGo Web）→ 回读校验
 //
 // 用法：
-//   node tools/publish.js                  # 默认传到 /share/7fa4-extensions.vsix
+//   node tools/publish.js                  # 默认传到 /share/VSCode-7fa4.vsix
 //   npm run deploy                         # 同上
 //   node tools/publish.js --dry-run        # 只编译+打包，不上传
 //   node tools/publish.js --no-build       # 直接用现有 out/ 打包
@@ -23,8 +23,8 @@ const pkg = JSON.parse(fs.readFileSync(path.join(ROOT, 'package.json'), 'utf8'))
 const DEFAULTS = {
   host: 'jx.7fa4.cn',
   port: 5308,
-  remote: '/share/7fa4-extensions.vsix',
-  file: path.join(ROOT, '7fa4-extensions.vsix'),
+  remote: '/share/VSCode-7fa4.vsix',
+  file: path.join(ROOT, 'VSCode-7fa4.vsix'),
 };
 
 function usage() {
@@ -40,7 +40,7 @@ function usage() {
   --no-build           跳过 tsc 编译
   --dry-run            只编译+打包，不上传
   --backup             上传前把旧文件备份成 <remote>.bak
-  --product <name>     version.json 里的产品名（默认 7fa4-extensions，可与其他产品共用一份字典）
+  --product <name>     version.json 里的产品名（默认 VSCode-7fa4，可与其他产品共用一份字典）
   --no-version         不更新同目录的 version.json（插件自动更新用）
   --install            上传成功后执行 code --install-extension
   --help               显示帮助`);
@@ -235,7 +235,7 @@ async function main() {
 
     if (!args.no_version) {
       // version.json 是「产品名 → 构建信息」的字典，多个产品共用一个文件
-      const product = String(args.product || '7fa4-extensions');
+      const product = String(args.product || 'VSCode-7fa4');
       const versionRemote = `${path.posix.dirname(remote)}/version.json`;
       let registry = {};
       try {

@@ -7,7 +7,7 @@ import {
   cmdSetCompileArgs,
   cmdPracticeTimer, cmdProblemHelp, cmdOpenLesson, cmdPull, cmdRefreshProblems, cmdRefreshSubmissions, cmdEditSample, cmdRunOneSample, cmdRunSamples,
   cmdSampleAction,
-  cmdSetVjudgeCookie, cmdSetXydCookie, cmdSkipProblem, cmdStatement, cmdStress, cmdSubmit, cmdTemplatePractice, cmdUnskipProblems, cmdXydLogin, cmdXydPull,
+  cmdSetVjudgeCookie, cmdSetXydCookie, cmdSkipProblem, cmdStatement, cmdStress, cmdSubmit, cmdTemplatePractice, cmdUnskipProblems, cmdVjudgeCookieStatus, cmdVjudgeSearch, cmdXydLogin, cmdXydPull,
   cmdUpload, cmdWhoami, stopPracticeTimer,
 } from './commands';
 import { cmdLivePreview } from './livePreview';
@@ -262,6 +262,8 @@ async function activateInner(context: vscode.ExtensionContext, output: MirrorOut
   register('sevenfa4.xydLogin', () => cmdXydLogin(deps));
   register('sevenfa4.xydPull', (url?: unknown) => cmdXydPull(deps, url));
   register('sevenfa4.setVjudgeCookie', () => cmdSetVjudgeCookie(deps));
+  register('sevenfa4.vjudgeSearch', () => cmdVjudgeSearch(deps));
+  register('sevenfa4.vjudgeCookieStatus', () => cmdVjudgeCookieStatus(deps));
 
   context.subscriptions.push(
     vscode.workspace.onDidChangeConfiguration((event) => {

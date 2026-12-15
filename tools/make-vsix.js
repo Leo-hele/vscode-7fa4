@@ -45,7 +45,7 @@ function xmlEscape(text) {
 /** 按 package.json 生成 .vsix，返回 { file, size, entries }。 */
 function buildVsix(options = {}) {
   const root = options.root || path.join(__dirname, '..');
-  const out = options.out || path.join(root, '7fa4-extensions.vsix');
+  const out = options.out || path.join(root, 'VSCode-7fa4.vsix');
   const pkg = JSON.parse(fs.readFileSync(path.join(root, 'package.json'), 'utf8'));
 
   const contentTypes = `<?xml version="1.0" encoding="utf-8"?>

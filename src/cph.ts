@@ -1,10 +1,12 @@
 import * as fs from 'fs';
 import * as http from 'http';
+import * as os from 'os';
 import * as path from 'path';
 import * as vscode from 'vscode';
 import { samplesFromMarkdown } from './api';
 import { asProblemRef, CommandDeps } from './commands';
 import { ProblemRef } from './views';
+import { unzipTo } from './zip';
 
 /** CPH-NG 默认监听 127.0.0.1:27121（老版 CP Editor 是 10043），POST / 一个 JSON 即可塞题。 */
 const CPH_HOST = '127.0.0.1';
@@ -57,12 +59,12 @@ function toMb(text?: string): number | undefined {
   return Math.round(value);
 }
 
-/** 拉过的题目目录里 samples/sampleN.in / .out 就是最好的样例来源。 */
-function loadLocalTests(dir: string): CphTest[] {
-  const samplesDir = path.join(dir, 'samples');
-  if (!fs.existsSync(samplesDir)) {
+/** 在一个目录（或它的 samples/ 子目录）里找 N.in / sampleN.in 这种样例。 */
+function loadTestsIn(dir: string): CphTest[] {
+  if (!fs.existsSync(dir)) {
     return [];
   }
+  const samplesDir = fs.existsSync(path.join(dir, 'samples')) ? path.join(dir, 'samples') : dir;
   const tests: CphTest[] = [];
   // 本地样例实际叫 1.in / 1.ans（拉题后就是这样），以前只认 sampleN.in 会一组都发不过去
   for (const name of fs.readdirSync(samplesDir).sort()) {
@@ -83,6 +85,27 @@ function loadLocalTests(dir: string): CphTest[] {
     tests.push({ input: readAny('.in'), output: readAny('.ans', '.out', '.exp') });
   }
   return tests;
+}
+
+/** 拉过的题目目录：samples/sampleN.in / .out 就是最好的样例来源。 */
+function loadLocalTests(dir: string): CphTest[] {
+  return loadTestsIn(dir);
+}
+
+/**
+ * 题面里根本没有样例内容时（7FA4 有些题只写「见题目目录下的 1.in 与 1.ans」），
+ * 样例其实在站点的附加文件 zip 里——解到临时目录再按 N.in / N.ans 读。
+ */
+function testsFromZip(blob: Buffer): CphTest[] {
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), '7fa4-cph-'));
+  try {
+    unzipTo(blob, dir);
+    return loadTestsIn(dir);
+  } catch {
+    return [];
+  } finally {
+    fs.rmSync(dir, { recursive: true, force: true });
+  }
 }
 
 /** 没拉题时退回站点题面：解析 markdown 里的「样例 N 输入/输出」。 */
@@ -203,11 +226,29 @@ export async function cmdSendToCph(deps: CommandDeps, refArg?: unknown): Promise
   if (ref.localDir) {
     tests = loadLocalTests(ref.localDir);
   }
+  if (!tests.length) {
+    // 从在线列表点过来时没有 localDir，但本地可能早就拉过这道题：按 pid 反查一次目录。
+    const dir = deps.workspace.findDir(ref.pid);
+    if (dir) {
+      tests = loadLocalTests(dir);
+    }
+  }
   if (!tests.length && client) {
     try {
       tests = testsFromMarkdown(await client.problemMarkdown(ref.pid));
     } catch {
-      // 题面拿不到就只发题目信息，CPH 里还能用 url 打开
+      // 题面拿不到就继续走附加文件
+    }
+  }
+  if (!tests.length && client) {
+    // 有些题面只写「见题目目录下的 1.in 与 1.ans」，样例只在附加文件里
+    try {
+      const blob = await client.problemAdditionalZip(ref.pid);
+      if (blob) {
+        tests = testsFromZip(blob);
+      }
+    } catch {
+      // 没有附加文件就算了，只发题目信息，CPH 里还能用 url 打开
     }
   }
 

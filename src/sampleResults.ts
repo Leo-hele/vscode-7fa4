@@ -4,6 +4,12 @@ export type SampleVerdict = 'AC' | 'WA' | 'TLE' | 'RE' | 'NO_EXPECT';
 
 export interface SampleCaseResult {
   name: string;
+  /**
+   * 这一组在题目 samples 目录里的**原始序号**（0 基）。
+   * 只跑某一组时 cases 会被裁成 1 条，面板若按数组下标画就会把它当成第 1 组，
+   * 「只跑这组 / 打开文件」也会指向错的文件，所以序号必须跟着结果一起传。
+   */
+  index?: number;
   verdict: SampleVerdict;
   elapsed: number;
   /** 这一组的输入数据（面板按 CPH 的样子显示「输入」框） */

@@ -1,19 +1,19 @@
-# 7FA4 OJ（VS Code 插件）
+# VSCode-7fa4（VS Code 插件）
 
 把 `7fa4_terminal.py`（命令行客户端）的主要功能搬进 VS Code：登录、看题、拉题面、本地跑样例、对拍、提交并跟进评测。
 所有网络请求都在扩展内直接用 Node 的 `https` 完成，不依赖 Python，也不需要 `requests`。
 
-仓库：<https://github.com/Leo-hele/7fa4-extension> · 问题反馈：<https://github.com/Leo-hele/7fa4-extension/issues>
+仓库：<https://github.com/Leo-hele/vscode-7fa4> · 问题反馈：<https://github.com/Leo-hele/vscode-7fa4/issues>
 
 从源码构建：
 
 ```bash
 npm install
 npm run compile
-node tools/make-vsix.js      # 产出 7fa4-extensions.vsix
+node tools/make-vsix.js      # 产出 VSCode-7fa4.vsix
 ```
 
-也可以在 VS Code 里「扩展 → … → 从 VSIX 安装」，或 `code --install-extension 7fa4-extensions.vsix`。
+也可以在 VS Code 里「扩展 → … → 从 VSIX 安装」，或 `code --install-extension VSCode-7fa4.vsix`。
 
 ## 功能对照
 
@@ -63,8 +63,8 @@ npm run compile    # 生成 out/
 
 ```bash
 npm run compile
-npm run vsix          # 内置打包脚本，离线可用，生成 7fa4-extensions.vsix
-code --install-extension 7fa4-extensions.vsix
+npm run vsix          # 内置打包脚本，离线可用，生成 VSCode-7fa4.vsix
+code --install-extension VSCode-7fa4.vsix
 ```
 
 `npm run vsix` 走 `tools/make-vsix.js`（手写 OPC/zip，不依赖 vsce）。能联网时也可以用官方的
@@ -73,8 +73,8 @@ code --install-extension 7fa4-extensions.vsix
 3. **一键打包 + 上传**（编译 → 打包 → 传到 5308 → sha256 回读校验）：
 
 ```bash
-npm run deploy                     # → /share/7fa4-extensions.vsix
-npm run deploy -- --backup         # 先把旧文件存成 /share/7fa4-extensions.vsix.bak
+npm run deploy                     # → /share/VSCode-7fa4.vsix
+npm run deploy -- --backup         # 先把旧文件存成 /share/VSCode-7fa4.vsix.bak
 npm run deploy -- --install        # 上传后顺便 code --install-extension
 npm run deploy -- --dry-run        # 只编译+打包，不上传
 npm run deploy -- --remote=/share/x.vsix --no-build
@@ -119,7 +119,7 @@ curl -sL https://registry.npmmirror.com/@types/vscode/-/vscode-1.57.1.tgz | tar 
 npm run check:1.57        # tsc -p tsconfig.check.json，把 vscode 模块指向 1.57 的 index.d.ts
 ```
 
-在 1.57 上安装：扩展视图右上角 `…` → **Install from VSIX**，或 `code --install-extension 7fa4-extensions.vsix`（1.57 的 CLI 同样支持 `--install-extension`）。
+在 1.57 上安装：扩展视图右上角 `…` → **Install from VSIX**，或 `code --install-extension VSCode-7fa4.vsix`（1.57 的 CLI 同样支持 `--install-extension`）。
 
 ### Linux 机房补充
 
@@ -140,10 +140,10 @@ npm run check:1.57        # tsc -p tsconfig.check.json，把 vscode 模块指向
 
 ```json
 {
-  "7fa4-extensions": {
+  "VSCode-7fa4": {
     "version": "1.3.1",
     "builtAt": "2026-11-20T05:30:00.000Z",
-    "file": "7fa4-extensions.vsix",
+    "file": "VSCode-7fa4.vsix",
     "size": 462057,
     "sha256": "1f78e165…"
   },
@@ -157,7 +157,7 @@ npm run check:1.57        # tsc -p tsconfig.check.json，把 vscode 模块指向
 }
 ```
 
-`npm run deploy` 会先下载远端这份字典、只覆盖 `7fa4-extensions` 这一项再传回去（没有字典就新建，遇到旧的扁平格式会自动迁移）；别的产品可以用 `--product <名字>` 写自己的条目。插件读取时按 `PRODUCT_ID = 7fa4-extensions` 取，取不到会退回到旧的扁平格式。
+`npm run deploy` 会先下载远端这份字典、只覆盖 `VSCode-7fa4` 这一项再传回去（没有字典就新建，遇到旧的扁平格式会自动迁移）；别的产品可以用 `--product <名字>` 写自己的条目。插件读取时按 `PRODUCT_ID = VSCode-7fa4` 取（兼容改名前用过的 `7fa4-extension` / `7fa4-extensions`），取不到会退回到旧的扁平格式。
 
 流程：
 
@@ -233,7 +233,7 @@ npm run check:1.57        # tsc -p tsconfig.check.json，把 vscode 模块指向
 - 评测状态取自 `/submissions/?id=<id>` 页面内嵌的 `itemList`；代码取自 `/submission/<id>` 里的 `unformattedCode`。
 - 上传走 5308 的 SFTPGo Web 端：`GET /web/client/login` 取 `_form_token` 和 `jwt`，表单登录成功后从 `/web/client/files` 页面取 `X-CSRF-TOKEN`，再 `POST /web/client/file?path=...&mkdir_parents=true` 发原始字节。账号默认读原 CLI 的 `config.json`（`sftp_user` / `sftp_password`），密码存在 VS Code SecretStorage。
 - 题解入口来自题面页的 `<h2>` 里的 `hint_id`，内容走 `GET /problem-hint/<id>`；查看前会弹确认，因为站点会记录并影响评级
-- 产品页介绍写在 `product.json`，发布时合并进 `version.json` 的 `7fa4-extensions` 项，站点 `/products/7fa4-extensions/` 自动渲染
+- 产品页介绍写在 `product.json`，发布时合并进 `version.json` 的 `VSCode-7fa4` 项，站点 `/products/VSCode-7fa4/` 自动渲染
 - 提交筛选直接映射 `/submissions` 的 `problem_id` / `submitter` / `status` / `language` / `min_score` / `max_score` 参数，并保存到工作区状态里。
 - 题目状态来自练习列表整行：评价列图标按站点 `rankIcon/rankColor` 映射（紫咖啡 = 已跳过），状态列 `span.status.accepted` 映射成 AC；题号在独立的 `<b>` 单元格里，不在链接文字里。
 - 「跳过此题」用站点原生的 `GET /problem/<id>/skip`（POST 会 404）；「离座」用 `POST /leave_seat/add` + `GET /leave_seat/end?id=&password=md5(密码+salt)`，结束要输密码是站点要求。
