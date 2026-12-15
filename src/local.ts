@@ -243,7 +243,9 @@ export class ProblemWorkspace {
       const inputPath = path.join(sampleDir, name);
       let digest: string;
       try {
-        digest = fs.readFileSync(inputPath).toString('base64').slice(0, 64);
+        const content = fs.readFileSync(inputPath);
+        // 空的 .in 是刚新建、还没填写的样例，不能互相去重（否则连续新建会看不到新卡片）
+        digest = content.length === 0 ? `empty:${name}` : content.toString('base64').slice(0, 64);
       } catch {
         digest = name;
       }

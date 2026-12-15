@@ -1858,17 +1858,6 @@ export async function cmdEditSample(deps: CommandDeps, uri?: vscode.Uri, indexAr
     fs.mkdirSync(sampleDir, { recursive: true });
     const cases = deps.workspace.collectSamples(folder);
 
-    const openPair = async (inPath: string, ansPath: string): Promise<void> => {
-      await vscode.window.showTextDocument(vscode.Uri.file(inPath), {
-        preview: false,
-        viewColumn: vscode.ViewColumn.One,
-      });
-      await vscode.window.showTextDocument(vscode.Uri.file(ansPath), {
-        preview: false,
-        viewColumn: vscode.ViewColumn.Two,
-      });
-    };
-
     const createSample = async (): Promise<void> => {
       let num = cases.reduce((max, item) => {
         const stem = sampleStem(item.name);
@@ -1882,8 +1871,9 @@ export async function cmdEditSample(deps: CommandDeps, uri?: vscode.Uri, indexAr
       writeText(inPath, '');
       writeText(ansPath, '');
       log(deps, `[样例] 新建 #${num}：${inPath} / ${ansPath}`);
-      await openPair(inPath, ansPath);
-      vscode.window.showInformationMessage(`已新建样例 #${num}：左边填输入、右边填期望输出，保存后可「只跑这组」验证。`);
+      // 不打开文件编辑器：在 7FA4 面板的样例卡片框里直接编辑
+      await vscode.commands.executeCommand('sevenfa4.hubProblem');
+      vscode.window.showInformationMessage(`已新建样例 #${num}：在面板的样例卡片里直接填写输入与期望输出，会自动保存。`);
     };
 
     const editOne = async (index: number): Promise<void> => {
@@ -1942,7 +1932,7 @@ export async function cmdEditSample(deps: CommandDeps, uri?: vscode.Uri, indexAr
     }
 
     const items: Array<vscode.QuickPickItem & { mode: 'new' | 'case'; index?: number }> = [
-      { label: '$(add) 新建样例', description: '生成 N.in / N.ans，左右并排打开', mode: 'new' },
+      { label: '$(add) 新建样例', description: '生成 N.in / N.ans，在面板样例卡片里直接编辑', mode: 'new' },
       ...cases.map((item, i) => ({
         label: `${i + 1}. ${item.name}`,
         description: item.expectedPath ? `答案 ${path.basename(item.expectedPath)}` : '没有期望输出',
@@ -1975,7 +1965,7 @@ export async function cmdEditSample(deps: CommandDeps, uri?: vscode.Uri, indexAr
  * 面板里的样例直操作（照 CPH-NG 的测试点卡片：不用先按 ✎ 弹选择框）。
  * act: new（新建一组）/ in（改输入）/ ans（改期望输出）/ run（只跑这组）/ del（删除）
  */
-export async function cmdSampleAction(deps: CommandDeps, uri?: vscode.Uri, act?: unknown, indexArg?: unknown): Promise<void> {
+export async function cmdSampleAction(deps: CommandDeps, uri?: vscode.Uri, act?: unknown, indexArg?: unknown): Promise<number | undefined> {
   try {
     const picked = await sourceForLocal(deps, uri);
     if (!picked?.folder) {
@@ -2001,9 +1991,8 @@ export async function cmdSampleAction(deps: CommandDeps, uri?: vscode.Uri, act?:
       writeText(inPath, '');
       writeText(ansPath, '');
       log(deps, `[样例] 新建 #${num}：${inPath} / ${ansPath}`);
-      await vscode.window.showTextDocument(vscode.Uri.file(inPath), { preview: false, viewColumn: vscode.ViewColumn.One });
-      await vscode.window.showTextDocument(vscode.Uri.file(ansPath), { preview: false, viewColumn: vscode.ViewColumn.Two });
-      return;
+      // 不打开文件编辑器；面板会刷新样例卡片并聚焦到新卡片，直接在框里编辑
+      return num;
     }
 
     const index = Number(indexArg);
@@ -2050,7 +2039,9 @@ export async function cmdSampleAction(deps: CommandDeps, uri?: vscode.Uri, act?:
   } catch (error) {
     log(deps, `[错误] ${messageOf(error)}`);
     vscode.window.showErrorMessage(messageOf(error));
+    return undefined;
   }
+  return undefined;
 }
 
 const STRESS_HINTS: Record<'brute' | 'gen', string[]> = {

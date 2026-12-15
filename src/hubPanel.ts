@@ -603,6 +603,14 @@ const SCRIPT = `const $ = (id) => document.getElementById(id);
 
       list.appendChild(card);
     });
+    if (data && Number.isInteger(data.focus)) {
+      const target = list.querySelector('.sample-card[data-index="' + data.focus + '"]');
+      if (target) {
+        target.scrollIntoView({ block: 'nearest' });
+        const input = target.querySelector('textarea[data-field="input"]');
+        if (input) input.focus();
+      }
+    }
   }
 
   /** 保存卡片里的输入/答案（写回 samples/N.in / N.ans）。 */
@@ -1039,8 +1047,16 @@ export async function cmdOpenHub(
           const act = String(message.act || '');
           const pid = String(message.pid || selectedPid);
           selectedPid = pid;
-          await vscode.commands.executeCommand('sevenfa4.sampleAction', sampleTarget(pid), act, Number(message.index));
-          await post({ type: 'samples', data: sampleList(pid) });
+          const created = await vscode.commands.executeCommand<number | undefined>(
+            'sevenfa4.sampleAction', sampleTarget(pid), act, Number(message.index),
+          );
+          const data = sampleList(pid);
+          if (act === 'new' && typeof created === 'number') {
+            const items = data.items as Array<{ index: number; name: string }>;
+            const hit = items.find((it) => it.name === `${created}.in`);
+            if (hit) data.focus = hit.index;
+          }
+          await post({ type: 'samples', data });
           return;
         }
 
@@ -1219,8 +1235,16 @@ export async function cmdOpenHub(
             return;
           }
           if (act === 'sampleNew') {
-            await vscode.commands.executeCommand('sevenfa4.sampleAction', sampleTarget(pid), 'new');
-            await post({ type: 'samples', data: sampleList(pid) });
+            const created = await vscode.commands.executeCommand<number | undefined>(
+              'sevenfa4.sampleAction', sampleTarget(pid), 'new',
+            );
+            const data = sampleList(pid);
+            if (typeof created === 'number') {
+              const items = data.items as Array<{ index: number; name: string }>;
+              const hit = items.find((it) => it.name === `${created}.in`);
+              if (hit) data.focus = hit.index;
+            }
+            await post({ type: 'samples', data });
             return;
           }
           if (act === 'run' || act === 'runOne' || act === 'runOnePick' || act === 'sampleEdit' || act === 'submit' || act === 'stress') {
