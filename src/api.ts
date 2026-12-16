@@ -331,9 +331,14 @@ export class SevenFa4Client {
     // 没判出登录态也不清 username：首页改版/被跳转时 cookie 常常还是好的，
     // 清掉只会让面板显示「未登录」，和状态栏自相矛盾。
     if (logged && !this.username) {
-      const hit = /\/user\/(\d+)"[^>]*>([^<]{1,40})</.exec(response.text);
-      if (hit) {
-        this.username = hit[2].trim();
+      // 导航栏的登录用户在 user-dropdown 里：链接和下拉菜单之间隔着 img 头像和
+      // 换行，旧的「链接后直接抓文本」正则只会抓到一段空白，trim 后永远为空。
+      const dropdown =
+        /user-dropdown" data-user_id="\d+">\s*(?:<img[^>]*>)?\s*([^<]{1,40}?)\s*</.exec(response.text);
+      const legacy = /\/user\/(\d+)"[^>]*>([^<]{1,40})</.exec(response.text);
+      const name = (dropdown?.[1] ?? legacy?.[2] ?? '').trim();
+      if (name) {
+        this.username = name;
       }
     }
     return logged;

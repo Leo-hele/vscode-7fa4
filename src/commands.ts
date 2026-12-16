@@ -12,6 +12,7 @@ import {
 import { DEFAULT_TEMPLATE } from './constants';
 import { SecretLike, settings, templateCandidates, VJ_COOKIE_KEY, XYD_COOKIE_KEY, XYD_TOKEN_KEY, XYD_USER_KEY } from './config';
 import { CookieJar, HttpClient } from './http';
+import { InteractivePanel } from './interactivePanel';
 import { SampleCaseResult, setSampleRun } from './sampleResults';
 import {
   CPP_EXTS, ProblemWorkspace, firstDiffLine, normalizeOutput, readTextAny, writeText,
@@ -536,6 +537,10 @@ export async function cmdLoginWithCookie(deps: CommandDeps): Promise<void> {
     const result = await deps.session.loginWithCookie(text);
     if (result.ok) {
       vscode.window.showInformationMessage(`7FA4：${result.message}`);
+      // hub 面板开着时同步顶栏登录态：面板的消息处理不在 session.onChange 里，
+      // 密码登录路径是在面板消息处理里自己 post 的，Cookie 登录得在这里补
+      const name = (await deps.session.storedUsername()) || '';
+      InteractivePanel.post('hub:panel', { type: 'user', name }, false);
       await deps.problems.loadOnline();
       await deps.submissions.reload();
     } else {
